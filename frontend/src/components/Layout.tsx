@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  ClipboardCheck,
   Database,
+  FlaskConical,
   Gauge,
+  LoaderCircle,
   LogOut,
   Map,
   Menu,
@@ -12,15 +15,39 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
+import { can, PERMISSIONS, type Permission } from '../auth/permissions';
+import type { User } from '../types';
 import { GlobalSearch } from './GlobalSearch';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Centro de Control', short: 'Ejecutivo', icon: Gauge, end: true },
-  { to: '/areas', label: 'Inventario de Áreas', short: 'Áreas', icon: Map, end: false },
-  { to: '/digital-twin', label: 'Gemelo Digital 3D', short: 'Mina 3D', icon: Mountain, end: false },
-  { to: '/processes', label: 'Cadena de Valor', short: 'Procesos', icon: Workflow, end: false },
-  { to: '/governance', label: 'Gobierno de Datos', short: 'Gobernanza', icon: Database, end: false },
+const NAV_ITEMS: Array<{
+  to: string;
+  label: string;
+  short: string;
+  icon: typeof Gauge;
+  end: boolean;
+  permission: Permission;
+}> = [
+  { to: '/', label: 'Centro de Control', short: 'Ejecutivo', icon: Gauge, end: true, permission: PERMISSIONS.executiveRead },
+  { to: '/areas', label: 'Inventario de Áreas', short: 'Áreas', icon: Map, end: false, permission: PERMISSIONS.areasRead },
+  { to: '/digital-twin', label: 'Gemelo Digital 3D', short: 'Mina 3D', icon: Mountain, end: false, permission: PERMISSIONS.digitalTwinRead },
+  { to: '/processes', label: 'Cadena de Valor', short: 'Procesos', icon: Workflow, end: false, permission: PERMISSIONS.processesRead },
+  { to: '/scenarios', label: 'Escenarios Simulados', short: 'Escenarios', icon: FlaskConical, end: false, permission: PERMISSIONS.scenariosRead },
+  { to: '/management', label: 'Gestión Operativa', short: 'Gestión', icon: ClipboardCheck, end: false, permission: PERMISSIONS.managementRead },
+  { to: '/governance', label: 'Gobierno de Datos', short: 'Gobernanza', icon: Database, end: false, permission: PERMISSIONS.governanceRead },
 ];
+
+function visibleNavItems(user: User | null) {
+  return NAV_ITEMS.filter((item) => can(user, item.permission));
+}
+
+function PageLoading() {
+  return (
+    <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-ink-300" role="status">
+      <LoaderCircle className="h-6 w-6 animate-spin text-brand" aria-hidden />
+      <p className="text-sm">Cargando módulo…</p>
+    </div>
+  );
+}
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
@@ -46,6 +73,7 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth();
+  const navItems = visibleNavItems(user);
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center border-b border-ink-700 px-4">
@@ -54,7 +82,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Navegación principal">
         <p className="eyebrow mb-2 px-2">Módulos</p>
         <ul className="space-y-1">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <li key={item.to}>
@@ -122,6 +150,7 @@ export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const { user, logout } = useAuth();
+  const navItems = visibleNavItems(user);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -190,7 +219,9 @@ export function AppLayout() {
         </header>
 
         <main className="min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6">
-          <Outlet />
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
         </main>
 
         <footer className="border-t border-ink-700 px-4 py-3 text-[0.68rem] text-ink-400 md:px-6">
@@ -201,10 +232,11 @@ export function AppLayout() {
 
       {/* Barra de navegación inferior para móviles */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ink-700 bg-ink-900/95 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-ink-700 bg-ink-900/95 backdrop-blur lg:hidden"
+        style={{ gridTemplateColumns: `repeat(${Math.max(navItems.length, 1)}, minmax(0, 1fr))` }}
         aria-label="Navegación móvil"
       >
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink

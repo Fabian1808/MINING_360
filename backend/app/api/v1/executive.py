@@ -1,14 +1,17 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import DbSession, require_permission
 from app.models import (
     BudgetLine,
     Contract,
     Material,
     MiningUnit,
     Project,
+    User,
 )
 from app.schemas.executive import (
     BudgetTotalRead,
@@ -30,11 +33,13 @@ from app.services.org_service import (
 )
 from app.services.serializers import serialize_contract, serialize_material, serialize_project
 
+ExecutiveReader = Annotated[User, Depends(require_permission("executive:read"))]
+
 router = APIRouter(prefix="/executive", tags=["Executive Mining Control Center"])
 
 
 @router.get("/overview", response_model=ExecutiveOverview)
-def overview(db: DbSession, _user: CurrentUser) -> ExecutiveOverview:
+def overview(db: DbSession, _user: ExecutiveReader) -> ExecutiveOverview:
     as_of = demo_as_of()
     domains, areas, area_by_id, domain_names = load_area_context(db)
     unit = db.scalar(select(MiningUnit).options(joinedload(MiningUnit.company)).limit(1))

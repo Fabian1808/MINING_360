@@ -1,8 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 
-from app.api.deps import CurrentUser, DbSession
-from app.models import Area, Installation, MiningUnit, ProcessFlow, ProcessStage
+from app.api.deps import DbSession, require_permission
+from app.models import Area, Installation, MiningUnit, ProcessFlow, ProcessStage, User
 from app.schemas.processes import (
     FlowRead,
     StageRead,
@@ -11,11 +13,13 @@ from app.schemas.processes import (
 )
 from app.services.org_service import demo_as_of
 
+ProcessesReader = Annotated[User, Depends(require_permission("processes:read"))]
+
 router = APIRouter(prefix="/processes", tags=["Cadena de valor y procesos"])
 
 
 @router.get("/value-chain", response_model=ValueChainResponse)
-def value_chain(db: DbSession, _user: CurrentUser) -> ValueChainResponse:
+def value_chain(db: DbSession, _user: ProcessesReader) -> ValueChainResponse:
     unit = db.scalar(select(MiningUnit).limit(1))
     if unit is None:
         raise HTTPException(status_code=503, detail="La unidad minera no está inicializada.")

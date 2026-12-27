@@ -1,11 +1,14 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
+from app.core.observability import metrics_registry, observability_middleware
+from app.core.rate_limit import rate_limiter
 from app.db.session import get_db
 
 settings = get_settings()
@@ -32,6 +35,33 @@ app.add_middleware(
 app.add_middleware(GZipMiddleware, minimum_size=800)
 
 
+@app.middleware("http")
+async def _rate_limit_middleware(request: Request, call_next) -> Response:
+    if (
+        settings.environment.lower() != "test"
+        and request.url.path.startswith(settings.api_v1_prefix)
+        and request.url.path != f"{settings.api_v1_prefix}/health"
+    ):
+        client_ip = request.client.host if request.client else "unknown"
+        allowed, retry_after = rate_limiter.allow(
+            f"api:{client_ip}",
+            limit=settings.rate_limit_api_per_minute,
+            window_seconds=60.0,
+        )
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Límite de solicitudes excedido. Intenta en un momento."},
+                headers={"Retry-After": str(retry_after)},
+            )
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def _observability_middleware(request: Request, call_next) -> Response:
+    return await observability_middleware(request, call_next)
+
+
 @app.get("/", tags=["Sistema"])
 def root() -> dict:
     return {
@@ -39,7 +69,16 @@ def root() -> dict:
         "version": settings.app_version,
         "docs": "/docs",
         "health": f"{settings.api_v1_prefix}/health",
+        "metrics": "/metrics",
     }
+
+
+@app.get("/metrics", tags=["Sistema"], include_in_schema=False)
+def metrics() -> PlainTextResponse:
+    return PlainTextResponse(
+        content=metrics_registry.render_prometheus(),
+        media_type="text/plain; version=0.0.4",
+    )
 
 
 @app.get(f"{settings.api_v1_prefix}/health", tags=["Sistema"])

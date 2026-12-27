@@ -12,6 +12,7 @@ function renderLogin() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/" element={<div>Centro de Control de Prueba</div>} />
+          <Route path="/areas" element={<div>Inventario de Prueba</div>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>,
@@ -63,6 +64,14 @@ describe('LoginPage', () => {
       full_name: 'Dirección Ejecutiva',
       role: 'ejecutivo',
       role_label: 'Dirección Ejecutiva',
+      permissions: [
+        'executive:read',
+        'areas:read',
+        'digital_twin:read',
+        'processes:read',
+        'governance:read',
+        'search:read',
+      ],
     };
     const fetchMock = vi.fn().mockImplementation((input: string) => {
       if (input.endsWith('/auth/me')) {
@@ -84,6 +93,35 @@ describe('LoginPage', () => {
     await waitFor(() => expect(screen.getByText('Centro de Control de Prueba')).toBeInTheDocument());
     expect(localStorage.getItem('mining360.token')).toBe('jwt-de-prueba');
     expect(JSON.parse(localStorage.getItem('mining360.user') ?? '{}')).toMatchObject({ email: user.email });
+  });
+
+  it('lleva al rol Operaciones a su sección permitida y no al centro ejecutivo', async () => {
+    const user = {
+      id: 'u-2',
+      email: 'operaciones@mining360.demo',
+      full_name: 'Operaciones Mina',
+      role: 'operaciones',
+      role_label: 'Operaciones',
+      permissions: ['areas:read', 'digital_twin:read', 'processes:read', 'search:read'],
+    };
+    const fetchMock = vi.fn().mockImplementation((input: string) => {
+      if (input.endsWith('/auth/me')) return Promise.resolve(jsonResponse(user));
+      return Promise.resolve(
+        jsonResponse({
+          access_token: 'jwt-ops',
+          token_type: 'bearer',
+          expires_in_minutes: 480,
+          user,
+        }),
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderLogin();
+
+    await userEvent.click(screen.getByRole('button', { name: /Operaciones/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Ingresar a MINING 360/i }));
+    expect(await screen.findByText('Inventario de Prueba')).toBeInTheDocument();
+    expect(screen.queryByText('Centro de Control de Prueba')).not.toBeInTheDocument();
   });
 
   it('valida campos vacíos sin llamar al API', async () => {

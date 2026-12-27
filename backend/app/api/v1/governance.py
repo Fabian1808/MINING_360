@@ -1,9 +1,11 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload
 
-from app.api.deps import CurrentUser, DbSession
-from app.models import DataClassification, DataSource, Dataset, KpiObservation
+from app.api.deps import DbSession, require_permission
+from app.models import DataClassification, DataSource, Dataset, KpiObservation, User
 from app.schemas.governance import (
     DatasetRead,
     GovernanceOverview,
@@ -11,6 +13,8 @@ from app.schemas.governance import (
     SourceRead,
 )
 from app.services.kpi_service import CLASSIFICATION_LABELS, dataset_ref
+
+GovernanceReader = Annotated[User, Depends(require_permission("governance:read"))]
 
 router = APIRouter(prefix="/governance", tags=["Gobierno de datos"])
 
@@ -24,7 +28,7 @@ POLICY_NOTES = [
 
 
 @router.get("/overview", response_model=GovernanceOverview)
-def overview(db: DbSession, _user: CurrentUser) -> GovernanceOverview:
+def overview(db: DbSession, _user: GovernanceReader) -> GovernanceOverview:
     sources = db.scalars(select(DataSource).order_by(DataSource.is_official.desc(), DataSource.code)).all()
     datasets = (
         db.scalars(select(Dataset).options(joinedload(Dataset.source)).order_by(Dataset.code))

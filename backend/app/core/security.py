@@ -2,6 +2,8 @@ import base64
 import hashlib
 import hmac
 import os
+import threading
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -12,6 +14,40 @@ from app.core.config import get_settings
 _SCRYPT_N = 2**14
 _SCRYPT_R = 8
 _SCRYPT_P = 1
+
+_revoked_lock = threading.Lock()
+_revoked_jtis: dict[str, float] = {}
+
+
+def revoke_jti(jti: str | None, expires_at_ts: float | None = None) -> None:
+    if not jti:
+        return
+    now = datetime.now(UTC).timestamp()
+    exp = expires_at_ts if expires_at_ts is not None else now + 60 * 60 * 24 * 8
+    with _revoked_lock:
+        expired = [key for key, ts in _revoked_jtis.items() if ts <= now]
+        for key in expired:
+            _revoked_jtis.pop(key, None)
+        _revoked_jtis[jti] = exp
+
+
+def is_jti_revoked(jti: str | None) -> bool:
+    if not jti:
+        return False
+    now = datetime.now(UTC).timestamp()
+    with _revoked_lock:
+        exp = _revoked_jtis.get(jti)
+        if exp is None:
+            return False
+        if exp <= now:
+            _revoked_jtis.pop(jti, None)
+            return False
+        return True
+
+
+def clear_revoked_tokens() -> None:
+    with _revoked_lock:
+        _revoked_jtis.clear()
 
 
 def hash_password(password: str) -> str:
@@ -55,6 +91,8 @@ def create_access_token(subject: str, role: str, extra: dict[str, Any] | None = 
     payload: dict[str, Any] = {
         "sub": subject,
         "role": role,
+        "typ": "access",
+        "jti": str(uuid.uuid4()),
         "iat": now,
         "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
         "iss": "mining360-api",
@@ -64,11 +102,45 @@ def create_access_token(subject: str, role: str, extra: dict[str, Any] | None = 
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
+def create_refresh_token(subject: str) -> str:
+    settings = get_settings()
+    now = datetime.now(UTC)
+    payload: dict[str, Any] = {
+        "sub": subject,
+        "typ": "refresh",
+        "jti": str(uuid.uuid4()),
+        "iat": now,
+        "exp": now + timedelta(minutes=settings.jwt_refresh_expire_minutes),
+        "iss": "mining360-api",
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
 def decode_access_token(token: str) -> dict[str, Any]:
     settings = get_settings()
-    return jwt.decode(
+    payload = jwt.decode(
         token,
         settings.jwt_secret,
         algorithms=[settings.jwt_algorithm],
         issuer="mining360-api",
     )
+    if payload.get("typ", "access") != "access":
+        raise jwt.InvalidTokenError("Tipo de token inválido para acceso.")
+    if is_jti_revoked(payload.get("jti")):
+        raise jwt.InvalidTokenError("Token revocado.")
+    return payload
+
+
+def decode_refresh_token(token: str) -> dict[str, Any]:
+    settings = get_settings()
+    payload = jwt.decode(
+        token,
+        settings.jwt_secret,
+        algorithms=[settings.jwt_algorithm],
+        issuer="mining360-api",
+    )
+    if payload.get("typ") != "refresh":
+        raise jwt.InvalidTokenError("Tipo de token inválido para renovación.")
+    if is_jti_revoked(payload.get("jti")):
+        raise jwt.InvalidTokenError("Refresh token revocado.")
+    return payload

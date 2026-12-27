@@ -196,6 +196,8 @@ def get_latest_observations(
     stmt = (
         select(KpiObservation)
         .join(KpiDefinition, KpiObservation.kpi_id == KpiDefinition.id)
+        .join(Dataset, KpiObservation.dataset_id == Dataset.id)
+        .where(Dataset.classification != DataClassification.SIMULATED_SCENARIO)
         .options(
             joinedload(KpiObservation.dataset).joinedload(Dataset.source),
             joinedload(KpiObservation.kpi),

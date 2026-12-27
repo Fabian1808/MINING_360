@@ -1,10 +1,11 @@
 from collections import defaultdict
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_, select
 from sqlalchemy.orm import joinedload, selectinload
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import DbSession, require_permission
 from app.models import (
     Area,
     Asset,
@@ -16,6 +17,7 @@ from app.models import (
     Material,
     ProcessStage,
     Project,
+    User,
 )
 from app.schemas.organization import (
     AreaDetailResponse,
@@ -43,11 +45,13 @@ from app.services.serializers import (
     serialize_project,
 )
 
+AreasReader = Annotated[User, Depends(require_permission("areas:read"))]
+
 router = APIRouter(prefix="/areas", tags=["Inventario de áreas"])
 
 
 @router.get("", response_model=AreaInventoryResponse)
-def inventory(db: DbSession, _user: CurrentUser) -> AreaInventoryResponse:
+def inventory(db: DbSession, _user: AreasReader) -> AreaInventoryResponse:
     domains, areas, area_by_id, domain_names = load_area_context(db)
     all_kpis = evaluate_kpis(db)
     health = compute_area_health(areas, all_kpis)
@@ -83,7 +87,7 @@ def inventory(db: DbSession, _user: CurrentUser) -> AreaInventoryResponse:
 
 
 @router.get("/{code}", response_model=AreaDetailResponse)
-def detail(code: str, db: DbSession, _user: CurrentUser) -> AreaDetailResponse:
+def detail(code: str, db: DbSession, _user: AreasReader) -> AreaDetailResponse:
     domains, areas, area_by_id, domain_names = load_area_context(db)
     area = next((a for a in areas if a.code == code), None)
     if area is None:

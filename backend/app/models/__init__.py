@@ -1,4 +1,5 @@
 from app.models.analytics import AssessmentMode, KpiDefinition, KpiObservation
+from app.models.approvals import ChangeRequest, ChangeRequestStatus
 from app.models.audit import AuditEvent
 from app.models.contracts import Contract
 from app.models.digital_twin import Layer, LayerKind, Installation, installation_layers
@@ -10,6 +11,7 @@ from app.models.maintenance import Asset, AssetStatus
 from app.models.organization import Area, Company, Domain, MiningUnit
 from app.models.processes import ProcessFlow, ProcessStage
 from app.models.projects import Project
+from app.models.scenarios import Scenario, ScenarioKpi, ScenarioStatus
 from app.models.supply import Material
 
 __all__ = [
@@ -20,6 +22,8 @@ __all__ = [
     "AuditEvent",
     "BudgetCategory",
     "BudgetLine",
+    "ChangeRequest",
+    "ChangeRequestStatus",
     "Company",
     "Contract",
     "DataClassification",
@@ -37,6 +41,9 @@ __all__ = [
     "ProcessFlow",
     "ProcessStage",
     "Project",
+    "Scenario",
+    "ScenarioKpi",
+    "ScenarioStatus",
     "User",
     "UserRole",
     "installation_layers",

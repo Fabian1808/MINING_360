@@ -168,6 +168,7 @@ Vite escucha en `http://localhost:5173` y proxya `/api` a `http://127.0.0.1:8010
 - [05 · Mapa de procesos](docs/05-mapa-procesos.md)
 - [06 · Gobernanza de datos](docs/06-gobernanza-datos.md)
 - [07 · Informe de Fase 1](docs/07-informe-fase-1.md)
+- [08 · Informe de Fase 2](docs/08-informe-fase-2.md)
 
 ## Limitaciones conocidas de la Fase 1
 

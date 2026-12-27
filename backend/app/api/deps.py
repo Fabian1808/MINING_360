@@ -7,6 +7,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.permissions import has_permission
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models import User, UserRole
@@ -48,6 +49,24 @@ def require_roles(*roles: UserRole) -> Callable:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="No tienes permisos para realizar esta acción.",
+            )
+        return user
+
+    return dependency
+
+
+def require_permission(permission: str) -> Callable:
+    """Exige que el usuario autenticado tenga la capacidad indicada.
+
+    El rol se resuelve desde la base de datos (no desde el token), por lo que
+    un cambio de rol se aplica en la siguiente petición.
+    """
+
+    def dependency(user: CurrentUser) -> User:
+        if not has_permission(user, permission):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tienes permisos para acceder a esta sección.",
             )
         return user
 

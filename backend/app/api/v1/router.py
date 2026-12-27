@@ -1,6 +1,17 @@
 from fastapi import APIRouter
 
-from app.api.v1 import areas, auth, digital_twin, executive, governance, processes, search
+from app.api.v1 import (
+    areas,
+    auth,
+    digital_twin,
+    etl,
+    executive,
+    governance,
+    management,
+    processes,
+    search,
+    scenarios,
+)
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
@@ -10,3 +21,6 @@ api_router.include_router(digital_twin.router)
 api_router.include_router(processes.router)
 api_router.include_router(governance.router)
 api_router.include_router(search.router)
+api_router.include_router(etl.router)
+api_router.include_router(scenarios.router)
+api_router.include_router(management.router)

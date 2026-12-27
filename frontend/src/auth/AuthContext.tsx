@@ -26,6 +26,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initializing, setInitializing] = useState<boolean>(() => Boolean(getStoredToken()));
 
   const logout = useCallback(() => {
+    const currentToken = getStoredToken();
+    if (currentToken) {
+      void apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    }
     clearSession();
     setToken(null);
     setUser(null);

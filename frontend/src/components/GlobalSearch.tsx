@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
+import { useAuth } from '../auth/AuthContext';
+import { can, canAccessPath, PERMISSIONS } from '../auth/permissions';
 import { apiRequest } from '../lib/api';
 import type { SearchResponse, SearchResult } from '../types';
 
@@ -15,6 +17,8 @@ const TYPE_LABEL: Record<SearchResult['type'], string> = {
 
 export function GlobalSearch() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canSearch = can(user, PERMISSIONS.searchRead);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
@@ -24,7 +28,7 @@ export function GlobalSearch() {
 
   useEffect(() => {
     const term = query.trim();
-    if (term.length < 2) {
+    if (!canSearch || term.length < 2) {
       setResults([]);
       setLoading(false);
       return;
@@ -48,9 +52,10 @@ export function GlobalSearch() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [canSearch, query]);
 
   useEffect(() => {
+    if (!canSearch) return;
     function onPointerDown(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false);
@@ -68,10 +73,12 @@ export function GlobalSearch() {
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, []);
+  }, [canSearch]);
+
+  if (!canSearch) return null;
 
   const term = query.trim();
-  const filtered = term.length >= 2 ? results : [];
+  const filtered = term.length >= 2 ? results.filter((result) => canAccessPath(user, result.href)) : [];
 
   function select(result: SearchResult) {
     navigate(result.href);

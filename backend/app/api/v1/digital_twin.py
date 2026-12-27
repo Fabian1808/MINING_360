@@ -1,8 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload, selectinload
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import DbSession, require_permission
 from app.models import (
     Asset,
     Contract,
@@ -12,6 +14,7 @@ from app.models import (
     Material,
     MiningUnit,
     Project,
+    User,
 )
 from app.schemas.digital_twin import (
     InstallationDetail,
@@ -35,6 +38,8 @@ from app.services.serializers import (
     serialize_material,
     serialize_project,
 )
+
+DigitalTwinReader = Annotated[User, Depends(require_permission("digital_twin:read"))]
 
 router = APIRouter(prefix="/digital-twin", tags=["Digital Mine 3D"])
 
@@ -81,7 +86,7 @@ def _summaries(db: DbSession, installations: list[Installation]):
 
 
 @router.get("/scene", response_model=SceneResponse)
-def scene(db: DbSession, _user: CurrentUser) -> SceneResponse:
+def scene(db: DbSession, _user: DigitalTwinReader) -> SceneResponse:
     unit = db.scalar(select(MiningUnit).limit(1))
     if unit is None:
         raise HTTPException(status_code=503, detail="La unidad minera no está inicializada.")
@@ -120,7 +125,7 @@ def scene(db: DbSession, _user: CurrentUser) -> SceneResponse:
 
 
 @router.get("/installations/{code}", response_model=InstallationDetail)
-def installation_detail(code: str, db: DbSession, _user: CurrentUser) -> InstallationDetail:
+def installation_detail(code: str, db: DbSession, _user: DigitalTwinReader) -> InstallationDetail:
     inst = db.scalar(
         select(Installation)
         .where(Installation.code == code)

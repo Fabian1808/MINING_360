@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
+import { canAccessPath, defaultPathFor } from '../auth/permissions';
 import { ApiError } from '../lib/api';
 import { BrandMark } from '../components/Layout';
 
@@ -23,10 +24,10 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (!initializing && user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={defaultPathFor(user)} replace />;
   }
 
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const requestedPath = (location.state as { from?: string } | null)?.from;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -37,8 +38,12 @@ export function LoginPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await login(email.trim(), password);
-      navigate(from, { replace: true });
+      const loggedUser = await login(email.trim(), password);
+      const target =
+        requestedPath && canAccessPath(loggedUser, requestedPath)
+          ? requestedPath
+          : defaultPathFor(loggedUser);
+      navigate(target, { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : 'No se pudo iniciar sesión. Intenta nuevamente.');
     } finally {

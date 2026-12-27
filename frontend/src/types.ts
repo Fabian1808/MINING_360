@@ -12,6 +12,7 @@ export interface User {
   full_name: string;
   role: UserRole;
   role_label: string;
+  permissions: string[];
 }
 
 export interface TokenResponse {

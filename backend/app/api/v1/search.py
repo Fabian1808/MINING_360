@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Query
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import or_, select
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import DbSession, require_permission
+from app.core.permissions import EXECUTIVE_READ, has_permission
 from app.models import (
     Area,
     Asset,
@@ -10,8 +13,11 @@ from app.models import (
     KpiDefinition,
     KpiObservation,
     Project,
+    User,
 )
 from app.schemas.search import SearchResponse, SearchResult
+
+SearchReader = Annotated[User, Depends(require_permission("search:read"))]
 
 router = APIRouter(prefix="/search", tags=["Búsqueda global"])
 
@@ -19,12 +25,13 @@ router = APIRouter(prefix="/search", tags=["Búsqueda global"])
 @router.get("", response_model=SearchResponse)
 def search(
     db: DbSession,
-    _user: CurrentUser,
+    user: SearchReader,
     q: str = Query(min_length=2, max_length=80),
 ) -> SearchResponse:
     term = q.strip()
     if len(term) < 2:
         return SearchResponse(query=term, results=[])
+    fallback_href = "/" if has_permission(user, EXECUTIVE_READ) else "/areas"
     pattern = f"%{term}%"
     results: list[SearchResult] = []
 
@@ -74,7 +81,7 @@ def search(
             SearchResult(
                 type="kpi", code=kpi.code, title=kpi.name,
                 subtitle=f"Indicador · {kpi.domain_code}",
-                href=f"/areas/{area.code}" if area else "/",
+                href=f"/areas/{area.code}" if area else fallback_href,
             )
         )
 
@@ -106,7 +113,7 @@ def search(
             SearchResult(
                 type="project", code=project.code, title=project.name,
                 subtitle="Proyecto · Portafolio CAPEX",
-                href=f"/areas/{area.code}" if area else "/",
+                href=f"/areas/{area.code}" if area else fallback_href,
             )
         )
 
@@ -128,7 +135,7 @@ def search(
             SearchResult(
                 type="contract", code=contract.code, title=contract.name,
                 subtitle=f"Contrato · {contract.supplier_name}",
-                href=f"/areas/{area.code}" if area else "/",
+                href=f"/areas/{area.code}" if area else fallback_href,
             )
         )
 

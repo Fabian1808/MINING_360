@@ -14,6 +14,7 @@ class UserRead(BaseModel):
     full_name: str
     role: Literal["admin", "ejecutivo", "operaciones", "analista"]
     role_label: str
+    permissions: list[str]
 
 
 class TokenResponse(BaseModel):
@@ -21,3 +22,7 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in_minutes: int
     user: UserRead
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str | None = None

@@ -1,15 +1,37 @@
+import { lazy, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import { can, PERMISSIONS, type Permission } from './auth/permissions';
 import { AppLayout } from './components/Layout';
+import { AccessDeniedPage } from './pages/AccessDeniedPage';
 import { LoginPage } from './pages/LoginPage';
-import { ExecutivePage } from './pages/ExecutivePage';
-import { AreasPage } from './pages/AreasPage';
-import { AreaDetailPage } from './pages/AreaDetailPage';
-import { DigitalTwinPage } from './pages/DigitalTwinPage';
-import { ProcessesPage } from './pages/ProcessesPage';
-import { GovernancePage } from './pages/GovernancePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+
+const ExecutivePage = lazy(() =>
+  import('./pages/ExecutivePage').then((module) => ({ default: module.ExecutivePage })),
+);
+const AreasPage = lazy(() =>
+  import('./pages/AreasPage').then((module) => ({ default: module.AreasPage })),
+);
+const AreaDetailPage = lazy(() =>
+  import('./pages/AreaDetailPage').then((module) => ({ default: module.AreaDetailPage })),
+);
+const DigitalTwinPage = lazy(() =>
+  import('./pages/DigitalTwinPage').then((module) => ({ default: module.DigitalTwinPage })),
+);
+const ProcessesPage = lazy(() =>
+  import('./pages/ProcessesPage').then((module) => ({ default: module.ProcessesPage })),
+);
+const GovernancePage = lazy(() =>
+  import('./pages/GovernancePage').then((module) => ({ default: module.GovernancePage })),
+);
+const ScenariosPage = lazy(() =>
+  import('./pages/ScenariosPage').then((module) => ({ default: module.ScenariosPage })),
+);
+const ManagementPage = lazy(() =>
+  import('./pages/ManagementPage').then((module) => ({ default: module.ManagementPage })),
+);
 
 function ProtectedRoute() {
   const { user, initializing } = useAuth();
@@ -29,6 +51,18 @@ function ProtectedRoute() {
   return <Outlet />;
 }
 
+function RequirePermission({ permission, children }: { permission: Permission; children: ReactNode }) {
+  const { user } = useAuth();
+  if (!can(user, permission)) {
+    return <AccessDeniedPage />;
+  }
+  return <>{children}</>;
+}
+
+function page(permission: Permission, element: ReactNode) {
+  return <RequirePermission permission={permission}>{element}</RequirePermission>;
+}
+
 export function App() {
   return (
     <BrowserRouter>
@@ -37,12 +71,14 @@ export function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
-              <Route index element={<ExecutivePage />} />
-              <Route path="areas" element={<AreasPage />} />
-              <Route path="areas/:code" element={<AreaDetailPage />} />
-              <Route path="digital-twin" element={<DigitalTwinPage />} />
-              <Route path="processes" element={<ProcessesPage />} />
-              <Route path="governance" element={<GovernancePage />} />
+              <Route index element={page(PERMISSIONS.executiveRead, <ExecutivePage />)} />
+              <Route path="areas" element={page(PERMISSIONS.areasRead, <AreasPage />)} />
+              <Route path="areas/:code" element={page(PERMISSIONS.areasRead, <AreaDetailPage />)} />
+              <Route path="digital-twin" element={page(PERMISSIONS.digitalTwinRead, <DigitalTwinPage />)} />
+              <Route path="processes" element={page(PERMISSIONS.processesRead, <ProcessesPage />)} />
+              <Route path="scenarios" element={page(PERMISSIONS.scenariosRead, <ScenariosPage />)} />
+              <Route path="management" element={page(PERMISSIONS.managementRead, <ManagementPage />)} />
+              <Route path="governance" element={page(PERMISSIONS.governanceRead, <GovernancePage />)} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Route>

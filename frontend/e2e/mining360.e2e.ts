@@ -96,6 +96,38 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByText('Registrado · sin conector ETL').first()).toBeVisible();
   });
 
+  test('rol Operaciones aterriza en áreas, sin módulos ejecutivos y con 403 en gobernanza', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel(/Correo corporativo/i).fill('operaciones@mining360.demo');
+    await page.getByLabel(/^Contraseña$/i).fill('Mining360!Ops');
+    await page.getByRole('button', { name: /Ingresar a MINING 360/i }).click();
+
+    await expect(page).toHaveURL(/\/areas$/);
+    await expect(page.getByRole('heading', { name: 'Inventario de Áreas' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Centro de Control' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Gobierno de Datos' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Gemelo Digital 3D' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Inventario de Áreas' })).toBeVisible();
+
+    await page.goto('/governance');
+    await expect(page.getByTestId('access-denied')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Esta sección no está disponible para tu rol' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir a mi sección principal' })).toHaveAttribute('href', '/areas');
+
+    await page.goto('/');
+    await expect(page.getByTestId('access-denied')).toBeVisible();
+
+    const token = await page.evaluate(() => localStorage.getItem('mining360.token'));
+    const forbidden = await page.request.get('/api/v1/governance/overview', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(forbidden.status()).toBe(403);
+    expect((await forbidden.json()).detail).toBe('No tienes permisos para acceder a esta sección.');
+
+    await page.goto('/digital-twin');
+    await expect(page.getByText(/\/ 17 instalaciones visibles/)).toContainText('17 / 17');
+  });
+
   test('ruta desconocida muestra 404 dentro del layout', async ({ page }) => {
     await loginViaUi(page);
     await page.goto('/ruta-inexistente');
