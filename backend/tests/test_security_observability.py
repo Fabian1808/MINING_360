@@ -72,3 +72,9 @@ def test_refresh_token_cannot_bypass_access_type(client: TestClient):
     token = create_refresh_token("00000000-0000-0000-0000-000000000001")
     res = client.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 401
+
+
+def test_health_reports_redis_status(client: TestClient):
+    res = client.get(f"{API}/health")
+    assert res.status_code == 200
+    assert res.json()["redis"] in {"ok", "disabled", "unavailable"}

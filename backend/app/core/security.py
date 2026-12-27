@@ -10,6 +10,7 @@ from typing import Any
 import jwt
 
 from app.core.config import get_settings
+from app.core.redis_store import get_redis_client
 
 _SCRYPT_N = 2**14
 _SCRYPT_R = 8
@@ -24,6 +25,13 @@ def revoke_jti(jti: str | None, expires_at_ts: float | None = None) -> None:
         return
     now = datetime.now(UTC).timestamp()
     exp = expires_at_ts if expires_at_ts is not None else now + 60 * 60 * 24 * 8
+    ttl = max(1, int(exp - now))
+    redis_client = get_redis_client()
+    if redis_client is not None:
+        try:
+            redis_client.setex(f"mining360:revoked:{jti}", ttl, "1")
+        except Exception:  # noqa: BLE001
+            pass
     with _revoked_lock:
         expired = [key for key, ts in _revoked_jtis.items() if ts <= now]
         for key in expired:
@@ -34,6 +42,13 @@ def revoke_jti(jti: str | None, expires_at_ts: float | None = None) -> None:
 def is_jti_revoked(jti: str | None) -> bool:
     if not jti:
         return False
+    redis_client = get_redis_client()
+    if redis_client is not None:
+        try:
+            if redis_client.exists(f"mining360:revoked:{jti}"):
+                return True
+        except Exception:  # noqa: BLE001
+            pass
     now = datetime.now(UTC).timestamp()
     with _revoked_lock:
         exp = _revoked_jtis.get(jti)

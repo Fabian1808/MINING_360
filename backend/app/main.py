@@ -9,6 +9,7 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.observability import metrics_registry, observability_middleware
 from app.core.rate_limit import rate_limiter
+from app.core.redis_store import get_redis_client
 from app.db.session import get_db
 
 settings = get_settings()
@@ -88,9 +89,17 @@ def health(db: Session = Depends(get_db)) -> dict:
         db.execute(text("SELECT 1"))
     except Exception:  # noqa: BLE001
         db_ok = False
+    redis_status = "disabled"
+    if (settings.redis_url or "").strip():
+        redis_client = get_redis_client()
+        try:
+            redis_status = "ok" if (redis_client is not None and redis_client.ping()) else "unavailable"
+        except Exception:  # noqa: BLE001
+            redis_status = "unavailable"
     return {
         "status": "ok" if db_ok else "degraded",
         "database": "ok" if db_ok else "unavailable",
+        "redis": redis_status,
         "version": settings.app_version,
         "environment": settings.environment,
     }

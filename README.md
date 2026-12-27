@@ -176,5 +176,6 @@ Vite escucha en `http://localhost:5173` y proxya `/api` a `http://127.0.0.1:8010
 ## Limitaciones residuales para producción real
 
 - Los datos operativos de la semilla siguen siendo sintéticos (`synthetic_demo`) hasta ejecutar una ingesta real o integración con ERP/SCADA/GIS.
-- Rate limiting y revocación JWT viven en memoria de proceso; en despliegues multi-réplica conviene moverlos a Redis.
-- La descarga automática programada de portales oficiales y terminación TLS externa quedan como despliegue de infraestructura.
+- Rate limiting y revocación JWT usan Redis (`redis:7-alpine`) con fallback automático en memoria si `REDIS_URL` no está definido.
+- Despliegue TLS/HTTPS listo vía `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build` (Caddy + `.env.prod.example`).
+- Sincronización HTTP oficial lista vía `scripts/sync_public_sources.py --url <URL> --connector <minem_boletin_v1|oefa_monitoreo_v1> [--dry-run]`.

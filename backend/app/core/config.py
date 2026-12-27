@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     jwt_refresh_expire_minutes: int = 60 * 24 * 7
     cookie_secure: bool = False
 
+    # Redis opcional para rate limiting y revocación JWT compartidos entre réplicas.
+    redis_url: str | None = None
+
     # Rate limiting por minuto (IP + bucket). En entorno `test` se desactiva para no frenar suites.
     rate_limit_auth_per_minute: int = 20
     rate_limit_api_per_minute: int = 240
