@@ -1,0 +1,124 @@
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+const TOKEN_KEY = 'mining360.token';
+const USER_KEY = 'mining360.user';
+
+export class ApiError extends Error {
+  status: number;
+  detail: string;
+
+  constructor(status: number, detail: string) {
+    super(detail);
+    this.name = 'ApiError';
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+type UnauthorizedListener = () => void;
+let unauthorizedListener: UnauthorizedListener | null = null;
+
+export function onUnauthorized(listener: UnauthorizedListener | null) {
+  unauthorizedListener = listener;
+}
+
+export function getStoredToken(): string | null {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function getStoredUser<T>(): T | null {
+  try {
+    const raw = window.localStorage.getItem(USER_KEY);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function storeSession(token: string, user: unknown) {
+  try {
+    window.localStorage.setItem(TOKEN_KEY, token);
+    window.localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } catch {
+    // Almacenamiento no disponible (modo privado): la sesión vive en memoria.
+  }
+}
+
+export function clearSession() {
+  try {
+    window.localStorage.removeItem(TOKEN_KEY);
+    window.localStorage.removeItem(USER_KEY);
+  } catch {
+    // ignorar
+  }
+}
+
+function extractDetail(payload: unknown, fallback: string): string {
+  if (typeof payload === 'string' && payload.trim()) return payload;
+  if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    if (typeof record.detail === 'string') return record.detail;
+    if (Array.isArray(record.detail) && record.detail.length > 0) {
+      const first = record.detail[0] as Record<string, unknown>;
+      if (typeof first.msg === 'string') return first.msg;
+    }
+  }
+  return fallback;
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  authenticated?: boolean;
+  signal?: AbortSignal;
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, authenticated = true, signal } = options;
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const token = getStoredToken();
+  if (authenticated && token) headers.Authorization = `Bearer ${token}`;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
+    });
+  } catch (error) {
+    if ((error as Error).name === 'AbortError') throw error;
+    throw new ApiError(0, 'No se pudo conectar con el servidor. Verifica que la API esté disponible.');
+  }
+
+  if (response.status === 401 && authenticated) {
+    clearSession();
+    unauthorizedListener?.();
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  const payload: unknown = contentType.includes('application/json')
+    ? await response.json().catch(() => null)
+    : await response.text().catch(() => '');
+
+  if (!response.ok) {
+    const fallback =
+      response.status === 401
+        ? 'Sesión no válida o expirada.'
+        : response.status === 403
+          ? 'No tienes permisos para esta sección.'
+          : response.status === 404
+            ? 'Recurso no encontrado.'
+            : `Error del servidor (${response.status}).`;
+    throw new ApiError(response.status, extractDetail(payload, fallback));
+  }
+
+  return payload as T;
+}
+
+export const apiBase = API_BASE;
