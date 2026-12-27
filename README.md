@@ -1,0 +1,178 @@
+# MINING 360
+
+**Plataforma de inteligencia minera y gemelo digital** para una operación peruana de cobre porfídico a tajo abierto con planta concentradora. Entrega una visión integrada de los flujos **físico, financiero y de información** en tres modos de producto: **Ejecutivo**, **Gemelo Digital** y **Gestión**.
+
+> **Aviso de datos — Fase 1.** La unidad representada es **«Unidad Minera Cerro Andino (sintética)»**. Todos los indicadores, presupuestos, proyectos, inventarios y contratos provienen de datasets `synthetic_demo` generados por semilla y etiquetados como **«Dato sintético de demostración»**. No representan a ninguna empresa ni operación real. Los indicadores sin observación se muestran como **«Sin datos»** y nunca se rellenan con ceros, promedios ni estimaciones.
+
+## Estado actual
+
+| Área | Estado |
+| --- | --- |
+| Backend FastAPI + PostgreSQL/PostGIS | Operativo, migraciones Alembic y semilla idempotente |
+| Frontend React + TypeScript + Vite | Compilado y verificado en escritorio y móvil |
+| Gemelo digital 3D (React Three Fiber) | 17 instalaciones, 12 capas, selección y ficha trazable |
+| Autenticación JWT | Login, sesión persistida y cierre de sesión |
+| Pruebas | 50 pytest + 40 Vitest + 6 Playwright E2E en verde |
+| Docker Compose | `db` + `backend` + `frontend` (nginx con proxy `/api`) validado |
+| Documentación | Este README y carpeta `docs/` |
+
+## Arquitectura en una vista
+
+```text
+Navegador
+  │  http://localhost:5173
+  ▼
+frontend (nginx)  ── /api/* ──►  backend (FastAPI :8000)  ──►  db (PostGIS :5432)
+  │  SPA React + Three.js + ECharts                             esquema mining360
+  ▼
+html / assets estáticos
+```
+
+En desarrollo local, Vite sirve la SPA y redirige `/api` a la API en `:8010`. En Docker, nginx sirve el build y proxya `/api/` al backend dentro de la red de Compose.
+
+## Inicio rápido con Docker
+
+Requisitos: Docker Engine y Docker Compose v2.
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose ps
+```
+
+Servicios:
+
+| Servicio | URL | Notas |
+| --- | --- | --- |
+| Frontend | http://localhost:5173 | SPA; rutas directas resueltas por nginx |
+| API | http://localhost:8010/api/v1 | También accesible por proxy en `http://localhost:5173/api/v1` |
+| Swagger UI | http://localhost:8010/docs | OpenAPI de FastAPI |
+| PostgreSQL/PostGIS | `localhost:5432` | Base `mining360`, esquema creado por Alembic |
+
+Al arrancar, el backend espera a la base, aplica `alembic upgrade head` y ejecuta la semilla idempotente. Los puertos se pueden cambiar en `.env` (`BACKEND_PORT`, `FRONTEND_PORT`, `POSTGRES_PORT`).
+
+Para detener: `docker compose down` (conserva el volumen de datos). Para borrar también los datos: `docker compose down -v`.
+
+## Cuentas demo
+
+| Rol | Correo | Contraseña | Enfoque |
+| --- | --- | --- | --- |
+| Dirección Ejecutiva | `ejecutivo@mining360.demo` | `Mining360!Exec` | Centro de Control |
+| Administrador | `admin@mining360.demo` | `Mining360!Admin` | Acceso completo |
+| Operaciones | `operaciones@mining360.demo` | `Mining360!Ops` | Operación y gemelo |
+| Analista | `analista@mining360.demo` | `Mining360!Analyst` | Análisis y gobernanza |
+
+Todas las rutas de negocio exigen JWT. El rol se muestra en la interfaz; en esta fase no existen restricciones por rol más allá de la autenticación (ver limitaciones).
+
+## Qué incluye la Fase 1
+
+- **Centro de Control (modo Ejecutivo):** 16 KPI ejecutivos, semáforo por estado (`En plan`, `Desviación moderada`, `Desviación crítica`, `Sin datos`), alertas priorizadas, salud por dominio, presupuesto CAPEX/OPEX, portafolio de proyectos (SPI/CPI), materiales críticos y contratos por vencer.
+- **Inventario de Áreas (modo Gestión):** 13 dominios y 185 áreas jerárquicas con responsable, estado agregado, KPI, presupuesto, instalaciones, activos, materiales, contratos, proyectos, incidentes, etapas del proceso y datasets. Búsqueda global en el encabezado.
+- **Gemelo Digital 3D:** escena interactiva de tajo abierto con planta concentradora; 17 instalaciones construidas con modelos procedurales, 7 capas físicas y 5 capas de insight, camiones animados, selección por clic o lista, foco de cámara, etiquetas y ficha de instalación con trazabilidad. Fallback accesible si el navegador no ofrece WebGL.
+- **Cadena de Valor:** 14 etapas del proceso cobre porfídico (exploración a entrega), 39 flujos entre etapas (13 materiales, 13 financieros, 13 de información) y 8 flujos transversales. Enlaces a áreas, instalaciones y etapas.
+- **Gobierno de Datos:** catálogo de 7 fuentes (6 portales públicos oficiales registrados sin ETL y 1 generador sintético), 7 datasets `synthetic_demo` con 33 observaciones trazables, clasificación y notas de calidad.
+- **API REST:** 11 endpoints bajo `/api/v1`, respuestas tipadas con Pydantic, documentación OpenAPI.
+
+## Pruebas
+
+```bash
+make test            # backend (pytest) + frontend (Vitest)
+make test-backend    # 50 pruebas de API y datos
+make test-frontend   # 40 pruebas de componentes, páginas y utilidades
+make test-e2e        # 6 pruebas Playwright contra http://127.0.0.1:5173
+```
+
+- **Backend:** pytest usa una base dedicada `mining360_test` que se recrea en cada sesión aplicando migraciones reales y semilla. Nunca toca la base de desarrollo.
+- **Frontend:** Vitest + Testing Library con API mockeada.
+- **E2E:** Playwright con Chromium y SwiftShader para renderizar WebGL en headless. Requiere el stack levantado en `:5173` o `E2E_BASE_URL`; si se ejecuta con el servidor Vite local, Playwright lo inicia automáticamente. La primera vez: `cd frontend && npx playwright install chromium`.
+
+Resultado de la última ejecución: **50 passed** (pytest), **40 passed** (Vitest), **6 passed** (Playwright contra el contenedor frontend).
+
+## Desarrollo local (sin contenedor de frontend)
+
+Requisitos: Python 3.12, Node 22 y PostgreSQL/PostGIS accesible en `localhost:5432` (puede ser el contenedor `db` de Compose).
+
+```bash
+# 1. Base de datos
+docker compose up -d db
+
+# 2. Backend
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+export DATABASE_URL=postgresql+psycopg://mining360:mining360_dev@localhost:5432/mining360
+alembic upgrade head
+python -m app.seed.run
+uvicorn app.main:app --reload --port 8010
+
+# 3. Frontend (otra terminal)
+cd frontend
+npm ci
+npm run dev
+```
+
+Vite escucha en `http://localhost:5173` y proxya `/api` a `http://127.0.0.1:8010`.
+
+## Variables de entorno
+
+| Variable | Valor por defecto (dev) | Uso |
+| --- | --- | --- |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | `mining360` / `mining360` / `mining360_dev` | Contenedor PostgreSQL |
+| `DATABASE_URL` | `postgresql+psycopg://mining360:mining360_dev@db:5432/mining360` | SQLAlchemy/Alembic |
+| `JWT_SECRET` | secreto de desarrollo | Firma HS256; **cambiar en producción** |
+| `JWT_EXPIRE_MINUTES` | `480` | Vigencia del token |
+| `DEMO_AS_OF` | `2026-12-27` | Fecha de corte de los datos sintéticos |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Orígenes permitidos en desarrollo directo |
+| `BACKEND_PORT` / `FRONTEND_PORT` | `8010` / `5173` | Puertos publicados por Compose |
+| `RUN_MIGRATIONS` / `SEED_ON_START` | `1` / `1` | Automatización del entrypoint backend |
+
+## Estructura del repositorio
+
+```text
+.
+├── docker-compose.yml        # db (PostGIS), backend (FastAPI), frontend (nginx)
+├── Makefile                  # atajos de operación y pruebas
+├── .env.example
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/           # auth, executive, areas, digital_twin, processes, governance, search
+│   │   ├── core/             # configuración y seguridad (JWT + scrypt)
+│   │   ├── db/               # engine y sesión SQLAlchemy
+│   │   ├── models/           # 9 módulos ORM en esquemas PostgreSQL
+│   │   ├── schemas/          # contratos Pydantic
+│   │   ├── seed/             # contenido y semilla idempotente
+│   │   └── services/         # KPI, organización y serializadores
+│   ├── migrations/           # Alembic (revisión inicial modular)
+│   ├── tests/                # pytest (50 pruebas)
+│   ├── Dockerfile
+│   └── entrypoint.sh
+├── frontend/
+│   ├── src/
+│   │   ├── pages/            # Login, Ejecutivo, Áreas, Detalle, Gemelo, Procesos, Gobernanza, 404
+│   │   ├── three/            # modelos procedurales y escena R3F
+│   │   ├── components/       # layout, búsqueda, KPI, gráficos, UI
+│   │   ├── hooks/ lib/ auth/ # API, formato, sesión
+│   │   └── test/             # setup y fixtures
+│   ├── e2e/                  # Playwright
+│   ├── Dockerfile / nginx.conf
+│   └── playwright.config.ts
+└── docs/                     # discovery, arquitectura, datos, áreas, procesos, gobernanza, informe
+```
+
+## Documentación
+
+- [01 · Discovery y alcance](docs/01-discovery.md)
+- [02 · Arquitectura](docs/02-arquitectura.md)
+- [03 · Modelo de datos](docs/03-modelo-datos.md)
+- [04 · Inventario de áreas](docs/04-inventario-areas.md)
+- [05 · Mapa de procesos](docs/05-mapa-procesos.md)
+- [06 · Gobernanza de datos](docs/06-gobernanza-datos.md)
+- [07 · Informe de Fase 1](docs/07-informe-fase-1.md)
+
+## Limitaciones conocidas de la Fase 1
+
+- Todos los datos operativos son sintéticos; no hay conectores ETL reales ni datos públicos cargados (planificado para Fase 7 según las notas de gobernanza).
+- No hay restricciones de autorización por rol en los endpoints; los 4 roles existen y se muestran, pero el control es solo de autenticación.
+- El gemelo digital es una escena de referencia estilizada, no un modelo CAD/BIM georreferenciado ni una réplica topográfica.
+- Sin CI/CD, sin observabilidad externa (métricas/trazas), sin Redis/Celery y sin refresh token.
+- El bundle del frontend supera 500 kB por la inclusión de Three.js y ECharts; se puede dividir con carga diferida en la siguiente iteración.
