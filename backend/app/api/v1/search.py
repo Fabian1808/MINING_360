@@ -1,0 +1,135 @@
+from fastapi import APIRouter, Query
+from sqlalchemy import or_, select
+
+from app.api.deps import CurrentUser, DbSession
+from app.models import (
+    Area,
+    Asset,
+    Contract,
+    Installation,
+    KpiDefinition,
+    KpiObservation,
+    Project,
+)
+from app.schemas.search import SearchResponse, SearchResult
+
+router = APIRouter(prefix="/search", tags=["Búsqueda global"])
+
+
+@router.get("", response_model=SearchResponse)
+def search(
+    db: DbSession,
+    _user: CurrentUser,
+    q: str = Query(min_length=2, max_length=80),
+) -> SearchResponse:
+    term = q.strip()
+    if len(term) < 2:
+        return SearchResponse(query=term, results=[])
+    pattern = f"%{term}%"
+    results: list[SearchResult] = []
+
+    areas = db.scalars(
+        select(Area)
+        .where(or_(Area.code.ilike(pattern), Area.name.ilike(pattern)))
+        .order_by(Area.sort_order)
+        .limit(6)
+    ).all()
+    for area in areas:
+        results.append(
+            SearchResult(
+                type="area", code=area.code, title=area.name,
+                subtitle=f"Área · {area.domain_code}", href=f"/areas/{area.code}",
+            )
+        )
+
+    installs = db.scalars(
+        select(Installation)
+        .where(or_(Installation.code.ilike(pattern), Installation.name.ilike(pattern)))
+        .order_by(Installation.code)
+        .limit(6)
+    ).all()
+    for inst in installs:
+        results.append(
+            SearchResult(
+                type="installation", code=inst.code, title=inst.name,
+                subtitle="Instalación · Gemelo digital", href=f"/digital-twin?installation={inst.code}",
+            )
+        )
+
+    kpis = db.scalars(
+        select(KpiDefinition)
+        .where(or_(KpiDefinition.code.ilike(pattern), KpiDefinition.name.ilike(pattern)))
+        .order_by(KpiDefinition.sort_order)
+        .limit(6)
+    ).all()
+    for kpi in kpis:
+        obs = db.scalar(
+            select(KpiObservation)
+            .where(KpiObservation.kpi_id == kpi.id)
+            .order_by(KpiObservation.period_end.desc())
+            .limit(1)
+        )
+        area = db.get(Area, obs.area_id) if obs and obs.area_id else None
+        results.append(
+            SearchResult(
+                type="kpi", code=kpi.code, title=kpi.name,
+                subtitle=f"Indicador · {kpi.domain_code}",
+                href=f"/areas/{area.code}" if area else "/",
+            )
+        )
+
+    assets = db.scalars(
+        select(Asset)
+        .where(or_(Asset.code.ilike(pattern), Asset.name.ilike(pattern)))
+        .order_by(Asset.code)
+        .limit(5)
+    ).all()
+    for asset in assets:
+        inst = db.get(Installation, asset.installation_id)
+        results.append(
+            SearchResult(
+                type="asset", code=asset.code, title=asset.name,
+                subtitle=f"Activo · {asset.asset_type}",
+                href=f"/digital-twin?installation={inst.code}" if inst else "/digital-twin",
+            )
+        )
+
+    projects = db.scalars(
+        select(Project)
+        .where(or_(Project.code.ilike(pattern), Project.name.ilike(pattern)))
+        .order_by(Project.code)
+        .limit(5)
+    ).all()
+    for project in projects:
+        area = db.get(Area, project.area_id)
+        results.append(
+            SearchResult(
+                type="project", code=project.code, title=project.name,
+                subtitle="Proyecto · Portafolio CAPEX",
+                href=f"/areas/{area.code}" if area else "/",
+            )
+        )
+
+    contracts = db.scalars(
+        select(Contract)
+        .where(
+            or_(
+                Contract.code.ilike(pattern),
+                Contract.name.ilike(pattern),
+                Contract.supplier_name.ilike(pattern),
+            )
+        )
+        .order_by(Contract.code)
+        .limit(5)
+    ).all()
+    for contract in contracts:
+        area = db.get(Area, contract.area_id)
+        results.append(
+            SearchResult(
+                type="contract", code=contract.code, title=contract.name,
+                subtitle=f"Contrato · {contract.supplier_name}",
+                href=f"/areas/{area.code}" if area else "/",
+            )
+        )
+
+    return SearchResponse(query=term, results=results[:24])
