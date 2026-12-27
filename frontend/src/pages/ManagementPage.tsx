@@ -31,6 +31,14 @@ interface AuditItem {
   created_at: string | null;
 }
 
+interface ConnectorMeta {
+  code: string;
+  source_code: string;
+  name: string;
+  description: string;
+  connector_status: string;
+}
+
 interface EtlReport {
   connector_code: string;
   row_count: number;
@@ -42,8 +50,26 @@ interface EtlReport {
   issues: Array<{ row: number; field: string; severity: string; message: string }>;
 }
 
-const SAMPLE_CSV = `periodo,region,producto,volumen_tmf,unidad,fuente_url
-2026-12,Arequipa,cobre,42150.5,TMF,https://www.gob.pe/minem`;
+const SAMPLE_BY_CONNECTOR: Record<string, { code: string; name: string; url: string; csv: string }> = {
+  minem_boletin_v1: {
+    code: 'DS-MINEM-CU-2026-12',
+    name: 'MINEM Cobre Regional Dic 2026',
+    url: 'https://www.gob.pe/minem',
+    csv: `periodo,region,producto,volumen_tmf,unidad,fuente_url\n2026-12,Arequipa,cobre,42150.5,TMF,https://www.gob.pe/minem`,
+  },
+  oefa_monitoreo_v1: {
+    code: 'DS-OEFA-AGUA-2026-12',
+    name: 'OEFA Monitoreo Agua Dic 2026',
+    url: 'https://www.gob.pe/oefa',
+    csv: `periodo,estacion,parametro,valor,limite_eca,unidad,fuente_url\n2026-12,AG-01,ph,6.8,8.5,pH,https://www.gob.pe/oefa\n2026-12,AG-02,cobre,1.2,1.0,mg/L,https://www.gob.pe/oefa`,
+  },
+};
+
+function formatSnapshot(snapshot: Record<string, unknown>): string {
+  const entries = Object.entries(snapshot);
+  if (entries.length === 0) return '—';
+  return entries.map(([k, v]) => `${k}: ${String(v ?? 'null')}`).join(' · ');
+}
 
 export function ManagementPage() {
   const { user } = useAuth();
@@ -55,28 +81,50 @@ export function ManagementPage() {
   const [tab, setTab] = useState<'approvals' | 'etl' | 'audit'>('approvals');
   const requestsApi = useApi<{ items: ChangeRequestItem[] }>('/management/change-requests');
   const auditApi = useApi<{ items: AuditItem[] }>(canAudit ? '/management/audit?limit=40' : null);
+  const connectorsApi = useApi<{ connectors: ConnectorMeta[] }>(canEtl ? '/etl/connectors' : null);
 
   const [entityType, setEntityType] = useState<'kpi_target' | 'project_status' | 'contract_status'>('kpi_target');
   const [entityCode, setEntityCode] = useState('EXEC-PROD');
   const [title, setTitle] = useState('');
   const [justification, setJustification] = useState('');
   const [proposedValue, setProposedValue] = useState('');
+  const [proposedProgress, setProposedProgress] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [csvPayload, setCsvPayload] = useState(SAMPLE_CSV);
+  const [connectorCode, setConnectorCode] = useState('minem_boletin_v1');
+  const [csvPayload, setCsvPayload] = useState(SAMPLE_BY_CONNECTOR.minem_boletin_v1.csv);
   const [etlReport, setEtlReport] = useState<EtlReport | null>(null);
-  const [datasetCode, setDatasetCode] = useState('DS-MINEM-CU-2026-12');
-  const [datasetName, setDatasetName] = useState('MINEM Cobre Regional Dic 2026');
+  const [datasetCode, setDatasetCode] = useState(SAMPLE_BY_CONNECTOR.minem_boletin_v1.code);
+  const [datasetName, setDatasetName] = useState(SAMPLE_BY_CONNECTOR.minem_boletin_v1.name);
+  const [sourceUrl, setSourceUrl] = useState(SAMPLE_BY_CONNECTOR.minem_boletin_v1.url);
+
+  function switchConnector(nextCode: string) {
+    setConnectorCode(nextCode);
+    setEtlReport(null);
+    const sample = SAMPLE_BY_CONNECTOR[nextCode];
+    if (sample) {
+      setCsvPayload(sample.csv);
+      setDatasetCode(sample.code);
+      setDatasetName(sample.name);
+      setSourceUrl(sample.url);
+    }
+  }
 
   async function handlePropose(event: FormEvent) {
     event.preventDefault();
     setErrorMsg(null);
     setFeedback(null);
-    const proposedChanges =
-      entityType === 'kpi_target'
-        ? { target_value: Number(proposedValue) }
-        : { status: proposedValue.trim() };
+    let proposedChanges: Record<string, unknown>;
+    if (entityType === 'kpi_target') {
+      proposedChanges = { target_value: Number(proposedValue) };
+    } else if (entityType === 'project_status') {
+      proposedChanges = {};
+      if (proposedValue.trim()) proposedChanges.status = proposedValue.trim();
+      if (proposedProgress.trim()) proposedChanges.actual_progress_pct = Number(proposedProgress);
+    } else {
+      proposedChanges = { status: proposedValue.trim() };
+    }
     try {
       const created = await apiRequest<ChangeRequestItem>('/management/change-requests', {
         method: 'POST',
@@ -91,6 +139,7 @@ export function ManagementPage() {
       setTitle('');
       setJustification('');
       setProposedValue('');
+      setProposedProgress('');
       setFeedback(`Solicitud ${created.code} creada en estado pendiente.`);
       requestsApi.reload();
       if (canAudit) auditApi.reload();
@@ -121,7 +170,7 @@ export function ManagementPage() {
     try {
       const report = await apiRequest<EtlReport>('/etl/validate', {
         method: 'POST',
-        body: { connector_code: 'minem_boletin_v1', format: 'csv', payload: csvPayload },
+        body: { connector_code: connectorCode, format: 'csv', payload: csvPayload },
       });
       setEtlReport(report);
     } catch (err) {
@@ -136,22 +185,28 @@ export function ManagementPage() {
       const res = await apiRequest<{ dataset_code: string; report: EtlReport }>('/etl/ingest', {
         method: 'POST',
         body: {
-          connector_code: 'minem_boletin_v1',
+          connector_code: connectorCode,
           format: 'csv',
           payload: csvPayload,
           dataset_code: datasetCode.trim().toUpperCase(),
           dataset_name: datasetName.trim(),
-          source_url: 'https://www.gob.pe/minem',
+          source_url: sourceUrl.trim(),
           classification: 'public_real',
         },
       });
       setEtlReport(res.report);
       setFeedback(`Dataset ${res.dataset_code} ingestado y registrado en Gobernanza.`);
+      connectorsApi.reload();
       if (canAudit) auditApi.reload();
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.detail : 'No se pudo ingestar el dataset.');
     }
   }
+
+  const connectors = connectorsApi.data?.connectors ?? [
+    { code: 'minem_boletin_v1', source_code: 'SRC-MINEM', name: 'MINEM · Boletín Estadístico Minero', description: '', connector_status: 'registered' },
+    { code: 'oefa_monitoreo_v1', source_code: 'SRC-OEFA', name: 'OEFA · Monitoreo Ambiental ECA', description: '', connector_status: 'registered' },
+  ];
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-5">
@@ -212,7 +267,7 @@ export function ManagementPage() {
                   className="w-full rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100"
                 >
                   <option value="kpi_target">Meta de KPI</option>
-                  <option value="project_status">Estado de proyecto</option>
+                  <option value="project_status">Estado / avance de proyecto</option>
                   <option value="contract_status">Estado de contrato</option>
                 </select>
                 <input
@@ -230,12 +285,24 @@ export function ManagementPage() {
                   className="w-full rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100"
                 />
                 <input
-                  required
+                  required={entityType !== 'project_status' || !proposedProgress.trim()}
                   placeholder={entityType === 'kpi_target' ? 'Nueva meta numérica' : 'Nuevo estado (ej. en_riesgo)'}
                   value={proposedValue}
                   onChange={(e) => setProposedValue(e.target.value)}
                   className="w-full rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100"
                 />
+                {entityType === 'project_status' && (
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.1"
+                    placeholder="Avance real % opcional (0-100)"
+                    value={proposedProgress}
+                    onChange={(e) => setProposedProgress(e.target.value)}
+                    className="w-full rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100"
+                  />
+                )}
                 <textarea
                   required
                   rows={2}
@@ -301,7 +368,8 @@ export function ManagementPage() {
                     </div>
                     <p className="text-xs text-ink-300">{item.justification}</p>
                     <p className="font-mono text-[0.65rem] text-ink-400">
-                      Actual: {JSON.stringify(item.current_snapshot)} → Propuesto: {JSON.stringify(item.proposed_changes)}
+                      Actual: <span className="text-ink-200">{formatSnapshot(item.current_snapshot)}</span> → Propuesto:{' '}
+                      <span className="text-brand-bright">{formatSnapshot(item.proposed_changes)}</span>
                     </p>
                   </li>
                 ))}
@@ -313,12 +381,24 @@ export function ManagementPage() {
 
       {tab === 'etl' && canEtl && (
         <Panel
-          title="Conector MINEM · Boletín Estadístico Minero"
+          title="Conectores ETL públicos"
           subtitle="Valida calidad de esquema antes de registrar en el catálogo"
           actions={<Database className="h-4 w-4 text-brand" aria-hidden />}
         >
           <div className="space-y-3 p-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <select
+                aria-label="Conector ETL"
+                value={connectorCode}
+                onChange={(e) => switchConnector(e.target.value)}
+                className="rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100"
+              >
+                {connectors.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name} ({c.connector_status})
+                  </option>
+                ))}
+              </select>
               <input
                 value={datasetCode}
                 onChange={(e) => setDatasetCode(e.target.value)}
@@ -331,12 +411,18 @@ export function ManagementPage() {
                 placeholder="Nombre del dataset"
                 className="rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100"
               />
+              <input
+                value={sourceUrl}
+                onChange={(e) => setSourceUrl(e.target.value)}
+                placeholder="URL oficial (https://...)"
+                className="rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100"
+              />
             </div>
             <textarea
               rows={6}
               value={csvPayload}
               onChange={(e) => setCsvPayload(e.target.value)}
-              aria-label="Payload CSV MINEM"
+              aria-label="Payload CSV ETL"
               className="w-full rounded-sm border border-ink-600 bg-ink-900 p-3 font-mono text-xs text-ink-100"
             />
             <div className="flex flex-wrap gap-2">

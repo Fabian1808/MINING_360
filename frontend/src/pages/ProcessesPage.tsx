@@ -14,6 +14,7 @@ import {
 import { useApi } from '../hooks/useApi';
 import type { FlowRead, StageRead, ValueChainResponse } from '../types';
 import { formatDate } from '../lib/format';
+import { ValueChainGraph } from '../components/ValueChainGraph';
 import { EmptyState, ErrorState, LoadingState, Panel } from '../components/ui';
 
 const FLOW_META: Record<string, { label: string; color: string; bg: string; border: string; description: string }> = {
@@ -290,6 +291,14 @@ export function ProcessesPage() {
               {FLOW_META[type]?.label}: {FLOW_META[type]?.description}
             </span>
           ))}
+        </div>
+        <div className="mb-4">
+          <ValueChainGraph
+            stages={data.stages}
+            flows={data.flows}
+            selectedCode={selectedStage?.code ?? null}
+            onSelectStage={selectStage}
+          />
         </div>
         <div className="scroll-area -mx-1 overflow-x-auto pb-2">
           <ol className="flex min-w-max items-stretch gap-1 px-1">

@@ -471,7 +471,7 @@ export const governanceFixture: GovernanceOverview = {
     },
   ],
   policy_notes: [
-    'Los datos públicos reales se incorporarán mediante conectores independientes en la Fase 7.',
+    'Los conectores ETL validadores (`minem_boletin_v1`, `oefa_monitoreo_v1`) están disponibles en /api/v1/etl y /management.',
     'Los datos sintéticos de demostración se identifican con la etiqueta «Dato sintético de demostración».',
   ],
 };

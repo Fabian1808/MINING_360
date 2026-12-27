@@ -23,7 +23,7 @@ describe('GovernancePage', () => {
     expect(screen.getByText('0 datasets públicos reales cargados')).toBeInTheDocument();
     expect(screen.getByText('1 datasets sintéticos de demostración')).toBeInTheDocument();
     expect(screen.getByText(/Transparencia de datos:/)).toBeInTheDocument();
-    expect(screen.getByText(/Ningún indicador\s+se presenta como dato real de una empresa/)).toBeInTheDocument();
+    expect(screen.getByText(/Ningún indicador se presenta como dato real de una empresa/)).toBeInTheDocument();
 
     // Fuentes oficiales registradas sin conector ni datasets.
     expect(screen.getByText('Ministerio de Energía y Minas (MINEM)')).toBeInTheDocument();

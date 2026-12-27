@@ -63,7 +63,8 @@ describe('ManagementPage', () => {
 
     expect(await screen.findByText('Actualizar estado PRY-001')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Conector ETL/i }));
-    expect(await screen.findByText(/Conector MINEM/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Conectores ETL públicos/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Conector ETL')).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });

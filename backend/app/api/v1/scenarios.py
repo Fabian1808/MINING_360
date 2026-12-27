@@ -11,6 +11,9 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import DbSession, require_permission
 from app.models import (
     AuditEvent,
+    DataClassification,
+    DataSource,
+    Dataset,
     KpiDefinition,
     Scenario,
     ScenarioKpi,
@@ -82,6 +85,7 @@ def _serialize_scenario(
     scenario: Scenario,
     kpi_defs: dict[str, KpiDefinition] | None = None,
     include_kpis: bool = False,
+    dataset_codes: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "code": scenario.code,
@@ -97,6 +101,11 @@ def _serialize_scenario(
         "decision_note": scenario.decision_note,
         "decided_at": scenario.decided_at.isoformat() if scenario.decided_at else None,
         "created_at": scenario.created_at.isoformat() if scenario.created_at else None,
+        "dataset_code": (
+            dataset_codes.get(str(scenario.dataset_id))
+            if (scenario.dataset_id and dataset_codes)
+            else None
+        ),
         "kpi_count": len(scenario.kpis),
     }
     if include_kpis and kpi_defs is not None:
@@ -120,8 +129,9 @@ def list_scenarios(db: DbSession, _user: ScenariosReader) -> dict[str, Any]:
         .all()
     )
     kpi_defs = {str(k.id): k for k in db.scalars(select(KpiDefinition)).all()}
+    ds_codes = {str(d.id): d.code for d in db.scalars(select(Dataset)).all()}
     return {
-        "items": [_serialize_scenario(s, kpi_defs, include_kpis=True) for s in scenarios],
+        "items": [_serialize_scenario(s, kpi_defs, include_kpis=True, dataset_codes=ds_codes) for s in scenarios],
         "available_kpis": [
             {
                 "code": k.code,
@@ -143,7 +153,8 @@ def get_scenario(code: str, db: DbSession, _user: ScenariosReader) -> dict[str, 
     if scenario is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Escenario no encontrado.")
     kpi_defs = {str(k.id): k for k in db.scalars(select(KpiDefinition)).all()}
-    return _serialize_scenario(scenario, kpi_defs, include_kpis=True)
+    ds_codes = {str(d.id): d.code for d in db.scalars(select(Dataset)).all()}
+    return _serialize_scenario(scenario, kpi_defs, include_kpis=True, dataset_codes=ds_codes)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -243,7 +254,8 @@ def submit_scenario(code: str, db: DbSession, user: ScenariosWriter) -> dict[str
     )
     db.commit()
     kpi_defs = {str(k.id): k for k in db.scalars(select(KpiDefinition)).all()}
-    return _serialize_scenario(scenario, kpi_defs, include_kpis=True)
+    ds_codes = {str(d.id): d.code for d in db.scalars(select(Dataset)).all()}
+    return _serialize_scenario(scenario, kpi_defs, include_kpis=True, dataset_codes=ds_codes)
 
 
 @router.post("/{code}/decision")
@@ -270,6 +282,33 @@ def decide_scenario(
     scenario.approved_by_email = user.email
     scenario.decision_note = body.note.strip() or None
     scenario.decided_at = datetime.now(UTC)
+
+    # Al aprobar, registrar dataset `simulated_scenario` en el catálogo de gobernanza.
+    if body.decision == "approve" and scenario.dataset_id is None:
+        source = db.scalar(select(DataSource).where(DataSource.code == "SRC-DEMO"))
+        if source is not None:
+            ds_code = f"DS-SIM-{scenario.code}"[:60]
+            existing_ds = db.scalar(select(Dataset).where(Dataset.code == ds_code))
+            if existing_ds is None:
+                existing_ds = Dataset(
+                    code=ds_code,
+                    source_id=source.id,
+                    name=f"Escenario simulado: {scenario.name}",
+                    description=scenario.description or "Escenario aprobado para planificación comparativa.",
+                    classification=DataClassification.SIMULATED_SCENARIO,
+                    institution="MINING 360 (motor de escenarios)",
+                    period_covered=scenario.base_period,
+                    transformations="Comparativa contra última observación histórica sin mezclar datasets.",
+                    quality_note=(
+                        "Escenario simulado aprobado por dirección. "
+                        "Nunca se mezcla con observaciones históricas ni ejecutivas."
+                    ),
+                    license="Uso interno de planificación",
+                )
+                db.add(existing_ds)
+                db.flush()
+            scenario.dataset_id = existing_ds.id
+
     db.add(
         AuditEvent(
             actor_id=user.id,
@@ -277,12 +316,13 @@ def decide_scenario(
             action=f"scenario.{body.decision}",
             entity_type="scenario",
             entity_id=code,
-            details={"note": scenario.decision_note},
+            details={"note": scenario.decision_note, "dataset_materialized": bool(scenario.dataset_id)},
         )
     )
     db.commit()
     kpi_defs = {str(k.id): k for k in db.scalars(select(KpiDefinition)).all()}
-    return _serialize_scenario(scenario, kpi_defs, include_kpis=True)
+    ds_codes = {str(d.id): d.code for d in db.scalars(select(Dataset)).all()}
+    return _serialize_scenario(scenario, kpi_defs, include_kpis=True, dataset_codes=ds_codes)
 
 
 @router.delete("/{code}", status_code=status.HTTP_200_OK)

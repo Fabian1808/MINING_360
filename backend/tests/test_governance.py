@@ -19,7 +19,7 @@ def test_governance_summary_reflects_honest_data_state(client: TestClient, auth_
         "simulated_scenario_datasets": 0,
     }
     assert body["policy_notes"]
-    assert any("Fase 7" in note for note in body["policy_notes"])
+    assert any("minem_boletin_v1" in note for note in body["policy_notes"])
     assert any("nunca se trata como presupuesto interno" in note for note in body["policy_notes"])
 
 

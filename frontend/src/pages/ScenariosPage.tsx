@@ -35,6 +35,7 @@ interface ScenarioItem {
   created_by_email: string | null;
   approved_by_email: string | null;
   decision_note: string | null;
+  dataset_code?: string | null;
   kpi_count: number;
   kpis: ScenarioKpiItem[];
 }
@@ -51,6 +52,8 @@ interface ScenariosResponse {
   items: ScenarioItem[];
   available_kpis: AvailableKpi[];
 }
+
+const CODE_REGEX = /^[A-Z0-9][A-Z0-9_-]*$/;
 
 const STATUS_BADGE: Record<ScenarioItem['status'], string> = {
   borrador: 'border-ink-600 bg-ink-800 text-ink-200',
@@ -71,6 +74,7 @@ export function ScenariosPage() {
   const [description, setDescription] = useState('');
   const [kpiCode, setKpiCode] = useState('EXEC-PROD');
   const [simulatedValue, setSimulatedValue] = useState('');
+  const [draftKpis, setDraftKpis] = useState<Array<{ kpi_code: string; simulated_value: number }>>([]);
   const [actionError, setActionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -81,30 +85,57 @@ export function ScenariosPage() {
   const selected =
     data.items.find((item) => item.code === selectedCode) ?? data.items[0] ?? null;
 
+  function handleAddKpi() {
+    setActionError(null);
+    const parsedVal = Number(simulatedValue);
+    if (!simulatedValue.trim() || !Number.isFinite(parsedVal)) {
+      setActionError('Ingresa un valor numérico válido antes de agregar el KPI.');
+      return;
+    }
+    if (draftKpis.some((k) => k.kpi_code === kpiCode)) {
+      setActionError(`El KPI ${kpiCode} ya está en la lista.`);
+      return;
+    }
+    setDraftKpis((prev) => [...prev, { kpi_code: kpiCode, simulated_value: parsedVal }]);
+    setSimulatedValue('');
+  }
+
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
     setActionError(null);
-    const parsedVal = Number(simulatedValue);
-    if (!Number.isFinite(parsedVal)) {
-      setActionError('Ingresa un valor numérico válido para el KPI simulado.');
+    const normalizedCode = code.trim().toUpperCase();
+    if (!CODE_REGEX.test(normalizedCode) || normalizedCode.length < 3) {
+      setActionError('El código debe tener al menos 3 caracteres (mayúsculas, números, guion o guion bajo).');
       return;
     }
+
+    let kpisToSend = [...draftKpis];
+    if (kpisToSend.length === 0) {
+      const parsedVal = Number(simulatedValue);
+      if (!simulatedValue.trim() || !Number.isFinite(parsedVal)) {
+        setActionError('Agrega al menos un KPI con valor numérico válido.');
+        return;
+      }
+      kpisToSend = [{ kpi_code: kpiCode, simulated_value: parsedVal }];
+    }
+
     setSubmitting(true);
     try {
       const created = await apiRequest<ScenarioItem>('/scenarios', {
         method: 'POST',
         body: {
-          code: code.trim().toUpperCase(),
+          code: normalizedCode,
           name: name.trim(),
           description: description.trim() || null,
           assumptions: { origen: 'ui_simulador' },
-          kpis: [{ kpi_code: kpiCode, simulated_value: parsedVal }],
+          kpis: kpisToSend,
         },
       });
       setCode('');
       setName('');
       setDescription('');
       setSimulatedValue('');
+      setDraftKpis([]);
       setSelectedCode(created.code);
       reload();
     } catch (err) {
@@ -164,7 +195,7 @@ export function ScenariosPage() {
           <p className="eyebrow text-violet-300">Planificación hipotética · simulated_scenario</p>
           <h1 className="headline mt-1 text-3xl text-white sm:text-4xl">Escenarios Simulados</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-300">
-            Compara proyecciones contra la línea base actual sin mezclarlas con observaciones históricas.
+            Compara proyecciones multi-KPI contra la línea base actual sin mezclarlas con observaciones históricas.
           </p>
         </div>
         <span className="inline-flex w-fit items-center gap-1.5 rounded-sm border border-violet-500/40 bg-violet-500/10 px-2.5 py-1.5 text-xs text-violet-300">
@@ -181,7 +212,7 @@ export function ScenariosPage() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         {canWrite && (
-          <Panel title="Nuevo escenario" subtitle="Crea una hipótesis sobre un KPI" actions={<Plus className="h-4 w-4 text-brand" aria-hidden />}>
+          <Panel title="Nuevo escenario" subtitle="Agrega uno o varios KPI proyectados" actions={<Plus className="h-4 w-4 text-brand" aria-hidden />}>
             <form onSubmit={handleCreate} className="space-y-3 p-4">
               <div>
                 <label htmlFor="sc-code" className="text-xs text-ink-300">Código</label>
@@ -220,19 +251,44 @@ export function ScenariosPage() {
                   ))}
                 </select>
               </div>
-              <div>
-                <label htmlFor="sc-val" className="text-xs text-ink-300">Valor simulado</label>
-                <input
-                  id="sc-val"
-                  type="number"
-                  step="any"
-                  required
-                  value={simulatedValue}
-                  onChange={(e) => setSimulatedValue(e.target.value)}
-                  placeholder="90.5"
-                  className="mt-1 w-full rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100"
-                />
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <label htmlFor="sc-val" className="text-xs text-ink-300">Valor simulado</label>
+                  <input
+                    id="sc-val"
+                    type="number"
+                    step="any"
+                    value={simulatedValue}
+                    onChange={(e) => setSimulatedValue(e.target.value)}
+                    placeholder="51000"
+                    className="mt-1 w-full rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddKpi}
+                  className="mt-5 shrink-0 rounded-sm border border-ink-600 bg-ink-800 px-3 py-2 text-xs text-ink-100 hover:border-brand"
+                >
+                  + Agregar
+                </button>
               </div>
+              {draftKpis.length > 0 && (
+                <ul className="space-y-1 rounded-sm border border-ink-700 bg-ink-900/50 p-2 text-xs">
+                  {draftKpis.map((dk) => (
+                    <li key={dk.kpi_code} className="flex items-center justify-between text-ink-200">
+                      <span className="font-mono">{dk.kpi_code}: {formatNumber(dk.simulated_value)}</span>
+                      <button
+                        type="button"
+                        aria-label={`Quitar ${dk.kpi_code}`}
+                        onClick={() => setDraftKpis((prev) => prev.filter((item) => item.kpi_code !== dk.kpi_code))}
+                        className="text-ink-400 hover:text-rose-300"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div>
                 <label htmlFor="sc-desc" className="text-xs text-ink-300">Supuestos / nota</label>
                 <textarea
@@ -277,6 +333,7 @@ export function ScenariosPage() {
                       <p className="text-sm font-semibold text-ink-100 hover:text-brand-bright">{item.name}</p>
                       <p className="font-mono text-[0.65rem] text-ink-400">
                         {item.code} · base {item.base_period} · {item.kpi_count} KPI
+                        {item.dataset_code ? ` · dataset ${item.dataset_code}` : ''}
                       </p>
                     </button>
                     <div className="flex flex-wrap items-center gap-2">
@@ -322,6 +379,11 @@ export function ScenariosPage() {
                       )}
                     </div>
                   </div>
+                  {item.decision_note && (
+                    <p className="mt-1 text-xs text-ink-400">
+                      Nota de decisión ({item.approved_by_email ?? 'dirección'}): {item.decision_note}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

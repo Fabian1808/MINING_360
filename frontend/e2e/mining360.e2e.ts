@@ -128,6 +128,46 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByText(/\/ 17 instalaciones visibles/)).toContainText('17 / 17');
   });
 
+  test('escenarios simulados, gestión ETL y grafo SVG de procesos funcionan extremo a extremo', async ({ page }) => {
+    await loginViaUi(page);
+
+    // Grafo SVG interactivo en Cadena de Valor
+    await page.goto('/processes');
+    await expect(page.getByRole('img', { name: /Grafo interactivo de la cadena de valor minera/i })).toBeVisible();
+    await page.getByRole('button', { name: /Etapa 8: Molienda/i }).click();
+    await expect(page).toHaveURL(/stage=MOL/);
+
+    // Escenarios simulados: crear multi-KPI -> enviar -> rechazar -> eliminar
+    const scCode = 'ESC-E2E-01';
+    await page.goto('/scenarios');
+    await expect(page.getByRole('heading', { name: 'Escenarios Simulados' })).toBeVisible();
+    await page.getByLabel('Código').fill(scCode);
+    await page.getByLabel('Nombre').fill('Escenario E2E');
+    await page.getByLabel('Valor simulado').fill('51500');
+    await page.getByRole('button', { name: '+ Agregar' }).click();
+    await page.getByRole('button', { name: 'Crear escenario' }).click();
+    await expect(page.getByText('Escenario E2E').first()).toBeVisible();
+    await page.getByRole('button', { name: /Enviar/i }).click();
+    await expect(page.getByText('en revision')).toBeVisible();
+    await page.getByRole('button', { name: /Rechazar/i }).click();
+    await expect(page.getByText('rechazado', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: `Eliminar ${scCode}` }).click();
+    await expect(page.getByRole('button', { name: `Eliminar ${scCode}` })).toHaveCount(0);
+
+    // Gestión Operativa: tab ETL (MINEM y OEFA) + Auditoría
+    await page.goto('/management');
+    await expect(page.getByRole('heading', { name: 'Gestión Operativa' })).toBeVisible();
+    await page.getByRole('button', { name: /Conector ETL/i }).click();
+    await expect(page.getByText(/Conectores ETL públicos/i)).toBeVisible();
+    await page.getByRole('button', { name: 'Validar CSV' }).click();
+    await expect(page.getByText(/Estado: Válido/i)).toBeVisible();
+    await page.getByLabel('Conector ETL').selectOption('oefa_monitoreo_v1');
+    await page.getByRole('button', { name: 'Validar CSV' }).click();
+    await expect(page.getByText(/Excedencia ECA/i)).toBeVisible();
+    await page.getByRole('button', { name: /Auditoría/i }).click();
+    await expect(page.getByText(/auth\.login/i).first()).toBeVisible();
+  });
+
   test('ruta desconocida muestra 404 dentro del layout', async ({ page }) => {
     await loginViaUi(page);
     await page.goto('/ruta-inexistente');

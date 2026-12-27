@@ -96,7 +96,7 @@ export function GovernancePage() {
         <StatTile
           label="Datos públicos reales"
           value={summary.public_real_datasets}
-          hint="Disponibles desde la Fase 7 con conectores ETL"
+          hint="Conectores ETL activos en /management"
           accent="#38BDF8"
           icon={<Globe2 className="h-4 w-4" aria-hidden />}
         />
@@ -117,7 +117,7 @@ export function GovernancePage() {
         <StatTile
           label="Escenarios simulados"
           value={summary.simulated_scenario_datasets}
-          hint="Reservados para la Fase 8 (simulación)"
+          hint="Aprobados en /scenarios · aislados del histórico"
           accent="#A78BFA"
           icon={<PlugZap className="h-4 w-4" aria-hidden />}
         />
@@ -125,10 +125,10 @@ export function GovernancePage() {
 
       {realDatasets === 0 && (
         <div className="rounded-sm border border-sky-500/30 bg-sky-500/[0.07] px-4 py-3 text-xs leading-relaxed text-sky-100">
-          <strong className="font-semibold">Transparencia de datos:</strong> esta iteración funciona íntegramente con
-          datos sintéticos de demostración para la Unidad Minera Cerro Andino (sintética). Las fuentes públicas oficiales
-          están registradas como referencia, pero todavía no tienen conectores ETL ni datos descargados. Ningún indicador
-          se presenta como dato real de una empresa.
+          <strong className="font-semibold">Transparencia de datos:</strong> los indicadores operativos actuales
+          provienen de datos sintéticos de demostración para la Unidad Minera Cerro Andino (sintética). Las fuentes
+          oficiales están registradas y cuentan con validadores ETL (MINEM y OEFA) listos en Gestión Operativa, pero
+          aún no se ha ejecutado ninguna ingesta pública real. Ningún indicador se presenta como dato real de una empresa.
         </div>
       )}
 

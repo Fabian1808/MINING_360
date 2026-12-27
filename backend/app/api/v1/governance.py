@@ -19,10 +19,10 @@ GovernanceReader = Annotated[User, Depends(require_permission("governance:read")
 router = APIRouter(prefix="/governance", tags=["Gobierno de datos"])
 
 POLICY_NOTES = [
-    "Los datos públicos reales se incorporarán mediante conectores independientes en la Fase 7; los conectores están registrados pero aún no descargan datos.",
+    "Los conectores ETL validadores (`minem_boletin_v1`, `oefa_monitoreo_v1`) están disponibles en /api/v1/etl y /management; las fuentes oficiales permanecen en estado 'registered' hasta recibir una ingesta explícita.",
     "Los datos sintéticos de demostración se identifican con la etiqueta «Dato sintético de demostración» y no representan a ninguna empresa ni operación real.",
     "Una estadística pública sectorial nunca se trata como presupuesto interno de una empresa.",
-    "Los escenarios simulados (Fase 8) se almacenarán con clasificación propia y no se mezclarán con observaciones históricas.",
+    "Los escenarios simulados se almacenan con clasificación propia (`simulated_scenario`) y nunca se mezclan con observaciones históricas ni ejecutivas.",
     "Cada observación de KPI referencia un dataset con institución, periodo, unidad, transformaciones y nota de calidad.",
 ]
 

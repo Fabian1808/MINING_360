@@ -23,8 +23,8 @@ def _headers_for(client: TestClient, email: str, password: str) -> dict[str, str
 def test_list_connectors_and_rbac(client: TestClient, auth_headers: dict[str, str]):
     res = client.get(f"{API}/etl/connectors", headers=auth_headers)
     assert res.status_code == 200
-    connectors = res.json()["connectors"]
-    assert any(c["code"] == "minem_boletin_v1" for c in connectors)
+    codes = {c["code"] for c in res.json()["connectors"]}
+    assert {"minem_boletin_v1", "oefa_monitoreo_v1"}.issubset(codes)
 
     ops_headers = _headers_for(client, "operaciones@mining360.demo", "Mining360!Ops")
     assert client.post(
@@ -32,6 +32,25 @@ def test_list_connectors_and_rbac(client: TestClient, auth_headers: dict[str, st
         headers=ops_headers,
         json={"connector_code": "minem_boletin_v1", "format": "csv", "payload": VALID_CSV},
     ).status_code == 403
+
+
+def test_oefa_connector_flags_eca_exceedance_warning(client: TestClient, auth_headers: dict[str, str]):
+    csv_payload = """periodo,estacion,parametro,valor,limite_eca,unidad,fuente_url
+2026-12,AG-01,ph,6.8,8.5,pH,https://www.gob.pe/oefa
+2026-12,AG-02,cobre,1.4,1.0,mg/L,https://www.gob.pe/oefa
+"""
+    res = client.post(
+        f"{API}/etl/validate",
+        headers=auth_headers,
+        json={"connector_code": "oefa_monitoreo_v1", "format": "csv", "payload": csv_payload},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["valid"] is True
+    assert body["valid_row_count"] == 2
+    assert body["error_count"] == 0
+    assert body["warning_count"] == 1
+    assert any("Excedencia ECA" in issue["message"] for issue in body["issues"])
 
 
 def test_etl_validate_catches_quality_errors(client: TestClient, auth_headers: dict[str, str]):

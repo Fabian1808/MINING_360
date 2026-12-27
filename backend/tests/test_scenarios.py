@@ -75,3 +75,45 @@ def test_scenario_lifecycle_and_rbac(client: TestClient, auth_headers: dict[str,
 
     deleted = client.delete(f"{API}/scenarios/{code}", headers=auth_headers)
     assert deleted.status_code == 200
+
+
+def test_approved_scenario_materializes_isolated_dataset(client: TestClient, auth_headers: dict[str, str]):
+    from sqlalchemy import select
+    from app.db.session import SessionLocal
+    from app.models import Dataset, Scenario
+
+    exec_headers = _headers_for(client, "ejecutivo@mining360.demo", "Mining360!Exec")
+    code = "ESC-APPR-01"
+    ds_code = f"DS-SIM-{code}"
+    try:
+        assert client.post(
+            f"{API}/scenarios",
+            headers=exec_headers,
+            json={
+                "code": code,
+                "name": "Escenario aprobado",
+                "kpis": [{"kpi_code": "EXEC-PROD", "simulated_value": 52000.0}],
+            },
+        ).status_code == 201
+        assert client.post(f"{API}/scenarios/{code}/submit", headers=exec_headers).status_code == 200
+        approved = client.post(
+            f"{API}/scenarios/{code}/decision",
+            headers=exec_headers,
+            json={"decision": "approve", "note": "Aprobado en comité"},
+        )
+        assert approved.status_code == 200, approved.text
+        assert approved.json()["dataset_code"] == ds_code
+
+        gov = client.get(f"{API}/governance/overview", headers=auth_headers).json()
+        assert gov["summary"]["simulated_scenario_datasets"] >= 1
+        assert any(d["code"] == ds_code and d["classification"] == "simulated_scenario" for d in gov["datasets"])
+    finally:
+        with SessionLocal() as db:
+            sc = db.scalar(select(Scenario).where(Scenario.code == code))
+            if sc is not None:
+                db.delete(sc)
+                db.flush()
+            ds = db.scalar(select(Dataset).where(Dataset.code == ds_code))
+            if ds is not None:
+                db.delete(ds)
+            db.commit()

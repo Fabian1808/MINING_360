@@ -8,13 +8,15 @@
 
 | Área | Estado |
 | --- | --- |
-| Backend FastAPI + PostgreSQL/PostGIS | Operativo, migraciones Alembic y semilla idempotente |
-| Frontend React + TypeScript + Vite | Compilado y verificado en escritorio y móvil |
+| Backend FastAPI + PostgreSQL/PostGIS | Operativo (API `0.2.0`), RBAC, ETL, escenarios, aprobaciones, métricas y seguridad |
+| Frontend React + TypeScript + Vite | Lazy loading + `echarts/core` modular, compilado y verificado |
 | Gemelo digital 3D (React Three Fiber) | 17 instalaciones, 12 capas, selección y ficha trazable |
-| Autenticación JWT | Login, sesión persistida y cierre de sesión |
-| Pruebas | 50 pytest + 40 Vitest + 6 Playwright E2E en verde |
-| Docker Compose | `db` + `backend` + `frontend` (nginx con proxy `/api`) validado |
-| Documentación | Este README y carpeta `docs/` |
+| Autenticación JWT | Access + Refresh cookie `HttpOnly`, rotación/revocación `jti`, rate limiting |
+| Conectores ETL y Gobernanza | `minem_boletin_v1`, `oefa_monitoreo_v1`, validación SHA-256 y CLI `scripts/validate_etl.py` |
+| Escenarios y Gestión | Multi-KPI aislado (`simulated_scenario` / `DS-SIM-*`), cambios con aprobación y auditoría |
+| Cadena de Valor | 14 etapas, grafo SVG interactivo y flujos físico/financiero/información |
+| CI/CD y observabilidad | `.github/workflows/ci.yml`, `X-Request-ID`, logs JSON y `GET /metrics` Prometheus |
+| Documentación | README y `docs/01` a `docs/09` (auditoría final) |
 
 ## Arquitectura en una vista
 
@@ -169,11 +171,10 @@ Vite escucha en `http://localhost:5173` y proxya `/api` a `http://127.0.0.1:8010
 - [06 · Gobernanza de datos](docs/06-gobernanza-datos.md)
 - [07 · Informe de Fase 1](docs/07-informe-fase-1.md)
 - [08 · Informe de Fase 2](docs/08-informe-fase-2.md)
+- [09 · Auditoría Final](docs/09-auditoria-final.md)
 
-## Limitaciones conocidas de la Fase 1
+## Limitaciones residuales para producción real
 
-- Todos los datos operativos son sintéticos; no hay conectores ETL reales ni datos públicos cargados (planificado para Fase 7 según las notas de gobernanza).
-- No hay restricciones de autorización por rol en los endpoints; los 4 roles existen y se muestran, pero el control es solo de autenticación.
-- El gemelo digital es una escena de referencia estilizada, no un modelo CAD/BIM georreferenciado ni una réplica topográfica.
-- Sin CI/CD, sin observabilidad externa (métricas/trazas), sin Redis/Celery y sin refresh token.
-- El bundle del frontend supera 500 kB por la inclusión de Three.js y ECharts; se puede dividir con carga diferida en la siguiente iteración.
+- Los datos operativos de la semilla siguen siendo sintéticos (`synthetic_demo`) hasta ejecutar una ingesta real o integración con ERP/SCADA/GIS.
+- Rate limiting y revocación JWT viven en memoria de proceso; en despliegues multi-réplica conviene moverlos a Redis.
+- La descarga automática programada de portales oficiales y terminación TLS externa quedan como despliegue de infraestructura.
