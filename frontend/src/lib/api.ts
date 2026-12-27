@@ -57,7 +57,11 @@ export function clearSession() {
 }
 
 function extractDetail(payload: unknown, fallback: string): string {
-  if (typeof payload === 'string' && payload.trim()) return payload;
+  if (typeof payload === 'string' && payload.trim()) {
+    const trimmed = payload.trim();
+    if (trimmed.startsWith('<')) return fallback;
+    return trimmed;
+  }
   if (payload && typeof payload === 'object') {
     const record = payload as Record<string, unknown>;
     if (typeof record.detail === 'string') return record.detail;
@@ -115,7 +119,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
           ? 'No tienes permisos para esta sección.'
           : response.status === 404
             ? 'Recurso no encontrado.'
-            : `Error del servidor (${response.status}).`;
+            : response.status === 502 || response.status === 503 || response.status === 504
+              ? 'El servidor no está disponible temporalmente. Intenta nuevamente en unos segundos.'
+              : `Error del servidor (${response.status}).`;
     throw new ApiError(response.status, extractDetail(payload, fallback));
   }
 
