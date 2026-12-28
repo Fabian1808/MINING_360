@@ -11,6 +11,7 @@ from app.api.v1 import (
     processes,
     search,
     scenarios,
+    users,
 )
 
 api_router = APIRouter()
@@ -24,3 +25,4 @@ api_router.include_router(search.router)
 api_router.include_router(etl.router)
 api_router.include_router(scenarios.router)
 api_router.include_router(management.router)
+api_router.include_router(users.router)

@@ -22,6 +22,28 @@ export interface TokenResponse {
   user: User;
 }
 
+export interface AdminUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  role_label: string;
+  is_active: boolean;
+  last_login_at: string | null;
+  created_at: string | null;
+  password_changed_at: string | null;
+}
+
+export interface RoleOption {
+  value: UserRole;
+  label: string;
+}
+
+export interface UsersListResponse {
+  items: AdminUser[];
+  roles: RoleOption[];
+}
+
 export interface DatasetRef {
   code: string;
   name: string;

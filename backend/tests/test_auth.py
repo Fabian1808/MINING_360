@@ -129,6 +129,7 @@ ALL_PERMISSIONS = [
     "management:propose",
     "management:approve",
     "audit:read",
+    "users:manage",
 ]
 
 OPERATIONS_PERMISSIONS = [

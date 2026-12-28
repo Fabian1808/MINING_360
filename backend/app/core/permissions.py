@@ -24,6 +24,7 @@ MANAGEMENT_READ = "management:read"
 MANAGEMENT_PROPOSE = "management:propose"
 MANAGEMENT_APPROVE = "management:approve"
 AUDIT_READ = "audit:read"
+USERS_MANAGE = "users:manage"
 
 # Permisos base de lectura expuestos históricamente en /auth/me (compatibilidad con tests).
 CORE_READ_PERMISSIONS: tuple[str, ...] = (
@@ -44,6 +45,7 @@ ALL_PERMISSIONS: tuple[str, ...] = CORE_READ_PERMISSIONS + (
     MANAGEMENT_PROPOSE,
     MANAGEMENT_APPROVE,
     AUDIT_READ,
+    USERS_MANAGE,
 )
 
 ROLE_PERMISSIONS: dict[UserRole, tuple[str, ...]] = {

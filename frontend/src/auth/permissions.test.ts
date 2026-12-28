@@ -30,6 +30,8 @@ describe('permisos por rol', () => {
     expect(permissionForPath('/digital-twin?installation=INST-TAJO-01')).toBe('digital_twin:read');
     expect(permissionForPath('/processes?stage=MOL')).toBe('processes:read');
     expect(permissionForPath('/governance')).toBe('governance:read');
+    expect(permissionForPath('/users')).toBe('users:manage');
+    expect(permissionForPath('/account')).toBeNull();
     expect(permissionForPath('/ruta-inexistente')).toBeNull();
   });
 
@@ -44,6 +46,8 @@ describe('permisos por rol', () => {
     expect(canAccessPath(operations, '/processes')).toBe(true);
     expect(canAccessPath(operations, '/')).toBe(false);
     expect(canAccessPath(operations, '/governance')).toBe(false);
+    expect(canAccessPath(operations, '/users')).toBe(false);
+    expect(canAccessPath(operations, '/account')).toBe(true);
     // Rutas desconocidas no exigen permiso: las resuelve el layout con la página 404.
     expect(canAccessPath(operations, '/ruta-inexistente')).toBe(true);
   });

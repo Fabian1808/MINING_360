@@ -14,6 +14,8 @@ from app.core.security import (
     create_refresh_token,
     decode_access_token,
     decode_refresh_token,
+    password_stamp,
+    password_stamp_matches,
     revoke_jti,
     verify_password,
 )
@@ -43,6 +45,22 @@ def to_user_read(user: User) -> UserRead:
         role_label=ROLE_LABELS.get(user.role, user.role.value),
         permissions=permissions_for_role(user.role),
     )
+
+
+def _token_extra(user: User) -> dict[str, str]:
+    """Claims adicionales: email y marca de cambio de contraseña (si existe)."""
+    extra = {"email": user.email}
+    stamp = password_stamp(user)
+    if stamp is not None:
+        extra["pwc"] = stamp
+    return extra
+
+
+def _issue_tokens(user: User) -> tuple[str, str]:
+    extra = _token_extra(user)
+    access = create_access_token(str(user.id), user.role.value, extra)
+    refresh = create_refresh_token(str(user.id), {"pwc": extra["pwc"]} if "pwc" in extra else None)
+    return access, refresh
 
 
 def _set_refresh_cookie(response: Response, refresh_token: str) -> None:
@@ -99,8 +117,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: DbSes
         )
     )
     db.commit()
-    token = create_access_token(str(user.id), user.role.value, {"email": user.email})
-    refresh = create_refresh_token(str(user.id))
+    token, refresh = _issue_tokens(user)
     _set_refresh_cookie(response, refresh)
     return TokenResponse(
         access_token=token,
@@ -131,13 +148,12 @@ def refresh_session(
         raise unauthorized from exc
 
     user = db.get(User, user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or not password_stamp_matches(claims, user):
         raise unauthorized
 
     revoke_jti(claims.get("jti"), float(claims["exp"]) if "exp" in claims else None)
     settings = get_settings()
-    new_access = create_access_token(str(user.id), user.role.value, {"email": user.email})
-    new_refresh = create_refresh_token(str(user.id))
+    new_access, new_refresh = _issue_tokens(user)
     _set_refresh_cookie(response, new_refresh)
     return TokenResponse(
         access_token=new_access,

@@ -8,7 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.permissions import has_permission
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, password_stamp_matches
 from app.db.session import get_db
 from app.models import User, UserRole
 
@@ -33,7 +33,7 @@ def get_current_user(
     except (jwt.PyJWTError, KeyError, ValueError) as exc:
         raise unauthorized from exc
     user = db.get(User, user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or not password_stamp_matches(payload, user):
         raise unauthorized
     return user
 

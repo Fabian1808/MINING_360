@@ -11,12 +11,13 @@
 | Backend FastAPI + PostgreSQL/PostGIS | Operativo (API `0.2.0`), RBAC, ETL, escenarios, aprobaciones, métricas y seguridad |
 | Frontend React + TypeScript + Vite | Lazy loading + `echarts/core` modular, compilado y verificado |
 | Gemelo digital 3D (React Three Fiber) | 17 instalaciones, 12 capas, selección y ficha trazable |
-| Autenticación JWT | Access + Refresh cookie `HttpOnly`, rotación/revocación `jti`, rate limiting |
+| Autenticación JWT | Access + Refresh cookie `HttpOnly`, rotación/revocación `jti`, rate limiting; cambios de contraseña invalidan sesiones previas |
+| Usuarios y contraseñas | `/users` (solo `admin`, permiso `users:manage`): alta, rol, activar/desactivar, restablecer contraseña; `/account` para el cambio propio |
 | Conectores ETL y Gobernanza | `minem_boletin_v1`, `oefa_monitoreo_v1`, validación SHA-256 y CLI `scripts/validate_etl.py` |
 | Escenarios y Gestión | Multi-KPI aislado (`simulated_scenario` / `DS-SIM-*`), cambios con aprobación y auditoría |
 | Cadena de Valor | 14 etapas, grafo SVG interactivo y flujos físico/financiero/información |
-| CI/CD y observabilidad | `.github/workflows/ci.yml`, `X-Request-ID`, logs JSON y `GET /metrics` Prometheus |
-| Documentación | README y `docs/01` a `docs/09` (auditoría final) |
+| CI/CD y observabilidad | `.github/workflows/ci.yml` (backend, frontend, docker y E2E informativo), `.github/workflows/publish.yml` (GHCR en tags `v*`), `X-Request-ID`, logs JSON y `GET /metrics` Prometheus |
+| Documentación | README y `docs/01` a `docs/10` (auditoría de despliegue web) |
 
 ## Arquitectura en una vista
 
@@ -75,14 +76,15 @@ Todas las rutas de negocio exigen JWT. Desde la Fase 2 existe RBAC por rol en AP
 - **Gemelo Digital 3D:** escena interactiva de tajo abierto con planta concentradora; 17 instalaciones construidas con modelos procedurales, 7 capas físicas y 5 capas de insight, camiones animados, selección por clic o lista, foco de cámara, etiquetas y ficha de instalación con trazabilidad. Fallback accesible si el navegador no ofrece WebGL.
 - **Cadena de Valor:** 14 etapas del proceso cobre porfídico (exploración a entrega), 39 flujos entre etapas (13 materiales, 13 financieros, 13 de información) y 8 flujos transversales. Enlaces a áreas, instalaciones y etapas.
 - **Gobierno de Datos:** catálogo de 7 fuentes (6 portales públicos oficiales registrados sin ETL y 1 generador sintético), 7 datasets `synthetic_demo` con 33 observaciones trazables, clasificación y notas de calidad.
-- **API REST:** 11 endpoints bajo `/api/v1`, respuestas tipadas con Pydantic, documentación OpenAPI.
+- **Cuentas y seguridad:** un `admin` gestiona usuarios desde **Usuarios** (`/users`): crea cuentas con contraseña inicial de al menos 12 caracteres, cambia roles, desactiva/reactiva cuentas (no se borran, para conservar la auditoría) y restablece contraseñas. Cualquier usuario autenticado cambia su propia contraseña desde **Mi cuenta** (`/account`). Todo cambio de contraseña invalida los tokens emitidos antes del cambio. Un administrador no puede cambiar su propio rol ni desactivarse, y siempre debe quedar al menos un `admin` activo.
+- **API REST:** 27 rutas y 31 operaciones bajo `/api/v1`, respuestas tipadas con Pydantic, documentación OpenAPI.
 
 ## Pruebas
 
 ```bash
 make test            # backend (pytest) + frontend (Vitest)
-make test-backend    # 69 pruebas de API y datos
-make test-frontend   # 49 pruebas de componentes, páginas y utilidades
+make test-backend    # 73 pruebas de API y datos
+make test-frontend   # 52 pruebas de componentes, páginas y utilidades
 make test-e2e        # 8 pruebas Playwright contra http://127.0.0.1:5173
 ```
 
@@ -90,7 +92,7 @@ make test-e2e        # 8 pruebas Playwright contra http://127.0.0.1:5173
 - **Frontend:** Vitest + Testing Library con API mockeada.
 - **E2E:** Playwright con Chromium y SwiftShader para renderizar WebGL en headless. Requiere el stack levantado en `:5173` o `E2E_BASE_URL`; si se ejecuta con el servidor Vite local, Playwright lo inicia automáticamente. La primera vez: `cd frontend && npx playwright install chromium`.
 
-Conteo actual: **69 pruebas backend** (pytest), **49 frontend** (Vitest) y **8 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción) y build Docker + validación de `docker-compose.prod.yml`; las pruebas E2E se ejecutan con `make test-e2e` contra el stack levantado.
+Conteo actual: **73 pruebas backend** (pytest), **52 frontend** (Vitest) y **8 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción), build Docker + validación de `docker-compose.prod.yml` y un job **E2E informativo** (`continue-on-error`) que levanta el stack de desarrollo y ejecuta Playwright; cuando se confirme su estabilidad en el runner pasará a bloquear el pipeline. El workflow `Publish images` publica `mining360-backend` y `mining360-frontend` en GitHub Container Registry (`ghcr.io/<propietario>`) al empujar un tag `v*` o manualmente desde Actions; el frontend se construye con `VITE_DEMO_LOGIN=false`.
 
 ## Desarrollo local (sin contenedor de frontend)
 
@@ -157,20 +159,20 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ├── .env.example
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/           # auth, executive, areas, digital_twin, processes, governance, search
+│   │   ├── api/v1/           # auth, users, executive, areas, digital_twin, processes, governance, search…
 │   │   ├── core/             # configuración y seguridad (JWT + scrypt)
 │   │   ├── db/               # engine y sesión SQLAlchemy
 │   │   ├── models/           # 9 módulos ORM en esquemas PostgreSQL
 │   │   ├── schemas/          # contratos Pydantic
 │   │   ├── seed/             # contenido y semilla idempotente
 │   │   └── services/         # KPI, organización y serializadores
-│   ├── migrations/           # Alembic (revisión inicial modular)
-│   ├── tests/                # pytest (69 pruebas)
+│   ├── migrations/           # Alembic (inicial + revisiones 0002 a 0004)
+│   ├── tests/                # pytest (73 pruebas)
 │   ├── Dockerfile
 │   └── entrypoint.sh
 ├── frontend/
 │   ├── src/
-│   │   ├── pages/            # Login, Ejecutivo, Áreas, Detalle, Gemelo, Procesos, Gobernanza, 404
+│   │   ├── pages/            # Login, Ejecutivo, Áreas, Detalle, Gemelo, Procesos, Gobernanza, Gestión, Escenarios, Usuarios, Mi cuenta, 404
 │   │   ├── three/            # modelos procedurales y escena R3F
 │   │   ├── components/       # layout, búsqueda, KPI, gráficos, UI
 │   │   ├── hooks/ lib/ auth/ # API, formato, sesión
@@ -192,6 +194,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 - [07 · Informe de Fase 1](docs/07-informe-fase-1.md)
 - [08 · Informe de Fase 2](docs/08-informe-fase-2.md)
 - [09 · Auditoría Final](docs/09-auditoria-final.md)
+- [10 · Auditoría de despliegue web](docs/10-auditoria-despliegue-web.md)
 
 ## Limitaciones residuales para producción real
 
@@ -200,5 +203,5 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 - Las ingestas ETL (`POST /etl/ingest`) ya persisten las filas normalizadas en `governance.dataset_records` (migración `0003_etl_dataset_records`) y se reflejan en el conteo de registros de gobernanza; siguen sin alimentar KPIs históricos.
 - Despliegue TLS/HTTPS listo vía `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build` (Caddy + `.env.prod.example`).
 - Sincronización HTTP oficial lista vía `scripts/sync_public_sources.py --url <URL> --connector <minem_boletin_v1|oefa_monitoreo_v1> [--dry-run]` (manual; no hay descarga programada ni almacenamiento de objetos para el crudo).
-- Sin gestión de usuarios ni cambio de contraseña desde la UI: los usuarios se crean con la semilla o con `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
-- Pendientes operativos: backups de PostgreSQL, observabilidad externa (Grafana/logs), job E2E bloqueante en CI, push de imágenes a un registry y despliegue continuo, gestor de secretos externo.
+- Gestión de usuarios limitada a lo descrito (no hay recuperación de contraseña por correo ni borrado físico de cuentas; un usuario desactivado conserva su historial de auditoría). El cambio de contraseña invalida los tokens previos, pero la revocación de `jti` en Redis se conserva hasta su expiración natural.
+- Pendientes operativos: backups de PostgreSQL, observabilidad externa (Grafana/logs), convertir el job E2E informativo en bloqueante cuando se estabilice en CI, validar el primer tag `v*` en el workflow de publicación a GHCR, despliegue continuo, gestor de secretos externo y decisión final de hosting (VPS con dominio propio ya documentado, o adaptación a PaaS).

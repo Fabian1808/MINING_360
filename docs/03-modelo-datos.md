@@ -32,7 +32,7 @@
 | `maintenance` | `assets` | 8 | Activos y equipos |
 | `hse` | `hse_incidents` | 3 | Incidentes HSE |
 | `iam` | `users` | 4 | Usuarios demo |
-| `audit` | `events` | — | Eventos de auditoría (login) |
+| `audit` | `events` | — | Eventos de auditoría (accesos y acciones) |
 
 > `installation_layers` y `audit.events` no tienen conteo fijo documentado aquí; se consultan en la base.
 
@@ -133,6 +133,11 @@ En Fase 1 las 6 fuentes oficiales tienen `connector_status=registered` y 0 datas
 | `Asset` | tipo, instalación, área, estado, criticidad, disponibilidad, horas YTD, costo mantenimiento YTD, MTBF, MTTR, dataset | — |
 | `HseIncident` | fecha, área, tipo, severidad, descripción, estado, dataset | — |
 
+### Identidad y auditoría (`app/models/iam.py`, `app/models/audit.py`)
+
+- **`User`** (`iam.users`): `email` único (normalizado en minúsculas), `full_name`, `role` (`admin`, `ejecutivo`, `operaciones`, `analista`), `password_hash` (`scrypt$…`), `is_active`, `last_login_at`, `created_at` y `password_changed_at` (migración `0004_user_password_changed_at`). Las cuentas se desactivan en lugar de borrarse para conservar la trazabilidad; `password_changed_at` viaja como claim `pwc` en los tokens y permite rechazar los emitidos antes de un cambio de contraseña.
+- **`AuditEvent`** (`audit.events`): `actor_id`/`actor_email`, `action`, `entity_type`, `entity_id`, `details` JSONB y `created_at`. Acciones de usuarios: `user.create`, `user.update`, `user.password_changed` y `user.password_reset`; el bootstrap del administrador registra `bootstrap.admin_created`. `details` nunca contiene contraseñas ni hashes.
+
 ## Semilla y datos sintéticos
 
 - `app/seed/content_*.py` contiene el contenido determinista: áreas, negocio, procesos y gemelo digital.
@@ -154,5 +159,6 @@ En Fase 1 las 6 fuentes oficiales tienen `connector_status=registered` y 0 datas
 - Revisión inicial `9ab4c0894b16` crea todos los esquemas, tablas, índices y restricciones.
 - `0002_scenarios_approvals` añade `scenarios`, `scenario_kpis` y `change_requests`.
 - `0003_etl_dataset_records` añade `governance.dataset_records` con FK a `governance.datasets`.
+- `0004_user_password_changed_at` añade `iam.users.password_changed_at` (nullable) para invalidar sesiones tras un cambio o restablecimiento de contraseña.
 - `migrations/env.py` toma `get_settings().database_url`; por eso `DATABASE_URL` debe configurarse antes de importar la app en pruebas y contenedores.
 - Comandos: `alembic upgrade head`, `alembic downgrade -1`, `alembic current`.

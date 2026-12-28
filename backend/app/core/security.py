@@ -65,6 +65,24 @@ def clear_revoked_tokens() -> None:
         _revoked_jtis.clear()
 
 
+def password_stamp(user: Any) -> str | None:
+    """Marca temporal del último cambio de contraseña que viaja como claim `pwc`."""
+    changed_at = getattr(user, "password_changed_at", None)
+    return changed_at.isoformat() if changed_at is not None else None
+
+
+def password_stamp_matches(claims: dict[str, Any], user: Any) -> bool:
+    """Rechaza tokens emitidos antes del último cambio de contraseña del usuario.
+
+    Si el usuario nunca cambió su contraseña (`password_changed_at` nulo) no se aplica
+    la comprobación. Si la cambió, el claim `pwc` del token debe coincidir exactamente.
+    """
+    expected = password_stamp(user)
+    if expected is None:
+        return True
+    return claims.get("pwc") == expected
+
+
 def hash_password(password: str) -> str:
     """Hash scrypt con sal aleatoria. Formato: scrypt$N$r$p$salt$hash."""
     salt = os.urandom(16)
@@ -117,7 +135,7 @@ def create_access_token(subject: str, role: str, extra: dict[str, Any] | None = 
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def create_refresh_token(subject: str) -> str:
+def create_refresh_token(subject: str, extra: dict[str, Any] | None = None) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     payload: dict[str, Any] = {
@@ -128,6 +146,8 @@ def create_refresh_token(subject: str) -> str:
         "exp": now + timedelta(minutes=settings.jwt_refresh_expire_minutes),
         "iss": "mining360-api",
     }
+    if extra:
+        payload.update(extra)
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 

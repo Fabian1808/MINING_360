@@ -14,7 +14,8 @@ export type Permission =
   | 'management:read'
   | 'management:propose'
   | 'management:approve'
-  | 'audit:read';
+  | 'audit:read'
+  | 'users:manage';
 
 export const PERMISSIONS = {
   executiveRead: 'executive:read',
@@ -31,6 +32,7 @@ export const PERMISSIONS = {
   managementPropose: 'management:propose',
   managementApprove: 'management:approve',
   auditRead: 'audit:read',
+  usersManage: 'users:manage',
 } as const satisfies Record<string, Permission>;
 
 const PATH_PERMISSIONS: Array<[prefix: string, permission: Permission]> = [
@@ -40,6 +42,7 @@ const PATH_PERMISSIONS: Array<[prefix: string, permission: Permission]> = [
   ['/scenarios', PERMISSIONS.scenariosRead],
   ['/management', PERMISSIONS.managementRead],
   ['/governance', PERMISSIONS.governanceRead],
+  ['/users', PERMISSIONS.usersManage],
 ];
 
 export function can(user: User | null, permission: Permission): boolean {

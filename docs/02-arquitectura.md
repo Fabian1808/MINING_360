@@ -42,18 +42,25 @@ app/
 | --- | --- | --- | --- |
 | GET | `/` | No | Información básica y enlaces |
 | GET | `/api/v1/health` | No | Health check con `SELECT 1` |
-| POST | `/api/v1/auth/login` | No | Login; devuelve JWT y usuario |
-| GET | `/api/v1/auth/me` | Sí | Usuario autenticado |
-| GET | `/api/v1/executive/overview` | Sí | Resumen ejecutivo completo |
-| GET | `/api/v1/areas` | Sí | Inventario de dominios y árbol de áreas |
-| GET | `/api/v1/areas/{code}` | Sí | Detalle trazable de área |
-| GET | `/api/v1/digital-twin/scene` | Sí | Capas, instalaciones y cámara inicial |
-| GET | `/api/v1/digital-twin/installations/{code}` | Sí | Ficha de instalación |
-| GET | `/api/v1/processes/value-chain` | Sí | Etapas, flujos y transversales |
-| GET | `/api/v1/governance/overview` | Sí | Fuentes, datasets y notas de política |
-| GET | `/api/v1/search?q=` | Sí | Búsqueda global (mínimo 2 caracteres) |
+| POST | `/api/v1/auth/login` | No | Login; devuelve JWT y usuario (y cookie refresh `HttpOnly`) |
+| POST | `/api/v1/auth/refresh` | Cookie | Renueva access token con la cookie de refresh (rota y revoca el `jti`) |
+| POST | `/api/v1/auth/logout` | Sí | Revoca la sesión y limpia la cookie de refresh |
+| GET | `/api/v1/auth/me` | Sí | Usuario autenticado y permisos de su rol |
+| GET | `/api/v1/users` | `users:manage` | Lista de usuarios y catálogo de roles |
+| POST | `/api/v1/users` | `users:manage` | Alta de usuario (correo único, contraseña ≥ 12 caracteres, auditoría `user.create`) |
+| PATCH | `/api/v1/users/{user_id}` | `users:manage` | Cambia nombre, rol y/o `is_active` (auditoría `user.update`) |
+| POST | `/api/v1/users/{user_id}/password` | `users:manage` | Restablece la contraseña de un usuario (auditoría `user.password_reset`) |
+| POST | `/api/v1/users/me/password` | Sí | Cambio de contraseña propia con la contraseña actual (auditoría `user.password_changed`) |
+| GET | `/api/v1/executive/overview` | `executive:read` | Resumen ejecutivo completo |
+| GET | `/api/v1/areas` | `areas:read` | Inventario de dominios y árbol de áreas |
+| GET | `/api/v1/areas/{code}` | `areas:read` | Detalle trazable de área |
+| GET | `/api/v1/digital-twin/scene` | `digital_twin:read` | Capas, instalaciones y cámara inicial |
+| GET | `/api/v1/digital-twin/installations/{code}` | `digital_twin:read` | Ficha de instalación |
+| GET | `/api/v1/processes/value-chain` | `processes:read` | Etapas, flujos y transversales |
+| GET | `/api/v1/governance/overview` | `governance:read` | Fuentes, datasets y notas de política |
+| GET | `/api/v1/search?q=` | `search:read` | Búsqueda global (mínimo 2 caracteres) |
 
-OpenAPI disponible en `/docs`, `/redoc` y `/openapi.json`.
+La tabla resume las rutas principales; el total es de **27 rutas y 31 operaciones** bajo `/api/v1` (incluye escenarios, gestión/aprobaciones, ETL, auditoría y métricas internas). OpenAPI disponible en `/docs`, `/redoc` y `/openapi.json`.
 
 ### Decisiones técnicas
 
@@ -66,15 +73,15 @@ OpenAPI disponible en `/docs`, `/redoc` y `/openapi.json`.
 | Semilla idempotente | El contenedor puede reiniciarse sin duplicar entidades; `seed_all` verifica existencia |
 | JWT HS256 + scrypt | Autenticación sin dependencias pesadas (se descartó passlib); hash con sal aleatoria |
 | Datos sintéticos con `DEMO_AS_OF` fijo | Resultados repetibles y tests estables; la fecha de corte no depende del reloj del sistema |
-| `require_roles` como dependencia disponible | Prepara autorización por rol; en Fase 1 los endpoints exigen autenticación únicamente |
+| Permisos por rol en API y UI (`permissions.py`, `RequirePermission`) | RBAC real: cada endpoint exige un permiso (`require_permission`) y el rol se resuelve desde la base en cada petición; el permiso `users:manage` es exclusivo de `admin` |
 | GZip y CORS en la app | Menores respuestas JSON; CORS solo necesario en desarrollo local |
 
 ### Flujo de una petición autenticada
 
 1. El middleware CORS/GZip procesa la petición.
 2. `HTTPBearer` extrae el token; `decode_access_token` valida firma, expiración e issuer `mining360-api`.
-3. Se carga el usuario desde `iam.users` y se verifica `is_active`.
-4. El router consulta datos con SQLAlchemy usando `joinedload`/`selectinload` para evitar N+1.
+3. Se carga el usuario desde `iam.users`, se verifica `is_active` y que la marca `pwc` del token coincida con `password_changed_at` (si el usuario cambió su contraseña, los tokens anteriores dejan de ser válidos).
+4. La dependencia `require_permission` comprueba el permiso exigido por el endpoint; el router consulta datos con SQLAlchemy usando `joinedload`/`selectinload` para evitar N+1.
 5. Los servicios calculan estado y motivos de KPI; los esquemas Pydantic serializan la respuesta.
 
 ### Errores y estados
@@ -109,7 +116,8 @@ src/
 ├── components/              # Layout, GlobalSearch, KpiCard, EChart, ui, boundary
 ├── three/                   # MineScene y modelos procedurales
 ├── pages/                   # Login, Executive, Areas, AreaDetail, DigitalTwin,
-│                            # Processes, Governance, NotFound
+│                            # Processes, Governance, Scenarios, Management,
+│                            # Users, Account, AccessDenied, NotFound
 ├── test/                    # setup y fixtures
 └── types.ts                 # tipos de contratos API
 ```
@@ -118,19 +126,24 @@ src/
 
 | Ruta | Vista | Notas |
 | --- | --- | --- |
-| `/login` | Inicio de sesión | Cuentas demo clicables |
-| `/` | Centro de Control | Resumen ejecutivo |
-| `/areas` | Inventario de Áreas | 13 dominios, árbol jerárquico |
-| `/areas/:code` | Detalle de área | Múltiples secciones trazables |
-| `/digital-twin` | Gemelo Digital 3D | Acepta `?installation=CODIGO` |
-| `/processes` | Cadena de Valor | Acepta `?stage=CODIGO` |
-| `/governance` | Gobierno de Datos | Fuentes, datasets, notas |
+| `/login` | Inicio de sesión | Cuentas demo clicables solo si `VITE_DEMO_LOGIN` no es `false`; muestra aviso tras cambiar contraseña |
+| `/` | Centro de Control | Resumen ejecutivo (`executive:read`) |
+| `/areas` | Inventario de Áreas | 13 dominios, árbol jerárquico (`areas:read`) |
+| `/areas/:code` | Detalle de área | Múltiples secciones trazables (`areas:read`) |
+| `/digital-twin` | Gemelo Digital 3D | Acepta `?installation=CODIGO` (`digital_twin:read`) |
+| `/processes` | Cadena de Valor | Acepta `?stage=CODIGO` (`processes:read`) |
+| `/scenarios` | Escenarios | Multi-KPI aislado (`scenarios:read`) |
+| `/management` | Gestión | Solicitudes, aprobaciones y conector ETL (`management:read`) |
+| `/governance` | Gobierno de Datos | Fuentes, datasets, notas (`governance:read`) |
+| `/users` | Usuarios | Solo `admin` (`users:manage`): alta, rol, activación y reset de contraseña |
+| `/account` | Mi cuenta | Cualquier usuario autenticado: datos de sesión y cambio de contraseña |
 | `*` | 404 | Dentro del layout autenticado |
 
 ### Sesión y API
 
 - Token y usuario en `localStorage` (`mining360.token`, `mining360.user`).
-- `apiRequest` añade `Authorization: Bearer`; en `401` limpia sesión y notifica mediante `onUnauthorized`.
+- `apiRequest` añade `Authorization: Bearer`; ante un `401` intenta una vez `POST /auth/refresh` (single-flight) y, si falla, limpia la sesión y notifica mediante `onUnauthorized`.
+- Tras cambiar la contraseña en `/account`, la UI cierra sesión y vuelve al login con un aviso, porque el backend invalida los tokens previos.
 - `AuthProvider` valida la sesión al iniciar con `/auth/me`; mientras tanto muestra estado de inicialización.
 - `useApi` encapsula carga, error y recarga; las páginas muestran loading, error con reintento y estado vacío.
 
@@ -181,13 +194,13 @@ src/
 ```mermaid
 flowchart LR
     PT[Playwright E2E · 8] -->|UI real| FE[Frontend en :5173]
-    VT[Vitest · 49] -->|mock API| C[Componentes y páginas]
-    PY[pytest · 69] -->|HTTP + DB real| A[API FastAPI]
+    VT[Vitest · 52] -->|mock API| C[Componentes y páginas]
+    PY[pytest · 73] -->|HTTP + DB real| A[API FastAPI]
     A --> T[(mining360_test)]
 ```
 
-- **pytest:** `conftest.py` fija variables de entorno antes de importar la app, recrea `mining360_test`, aplica Alembic y semilla; usa `TestClient`. Cubre auth, ejecutivo, áreas, gemelo digital, procesos, gobernanza y búsqueda.
-- **Vitest:** `jsdom`, fixtures tipados (`src/test/fixtures.ts`), mocks de `useApi`, `EChart` y escena 3D. Cubre formato, API, KPI, login, ejecutivo, gemelo digital (incluido fallback WebGL), procesos, gobernanza y rutas protegidas/404.
+- **pytest:** `conftest.py` fija variables de entorno antes de importar la app, recrea `mining360_test`, aplica Alembic y semilla; usa `TestClient`. Cubre auth (incluido bootstrap de admin), usuarios y contraseñas, ejecutivo, áreas, gemelo digital, procesos, gobernanza, escenarios, gestión, ETL y búsqueda.
+- **Vitest:** `jsdom`, fixtures tipados (`src/test/fixtures.ts`), mocks de `useApi`, `EChart` y escena 3D. Cubre formato, API, KPI, login, ejecutivo, gemelo digital (incluido fallback WebGL), procesos, gobernanza, gestión, usuarios, mi cuenta y rutas protegidas/404.
 - **Playwright:** flujos reales contra frontend + backend (login, credenciales inválidas, áreas y detalle, gemelo 3D, cadena de valor/gobernanza, 404). En headless usa SwiftShader para WebGL. Puede apuntar al contenedor nginx con `E2E_BASE_URL`.
 
 ## Seguridad y operación
@@ -197,5 +210,6 @@ flowchart LR
 - `JWT_SECRET` por defecto es solo de desarrollo; en `ENVIRONMENT=production` se rechazan secretos cortos, el valor por defecto y los placeholders `REEMPLAZAR…`. Lo mismo aplica a `ADMIN_PASSWORD`.
 - Refresh token en cookie `HttpOnly` (`SameSite=Lax`, `Secure` en producción) con rotación y revocación por `jti`; el frontend renueva ante un 401 y reintenta la petición una vez.
 - Rate limiting por IP real del cliente (`FORWARDED_ALLOW_IPS=*` solo en producción detrás de Caddy→nginx) con Redis (script Lua atómico) y fallback en memoria; Redis se reintenta cada 15 s si no está disponible al arrancar.
-- Auditoría de accesos y acciones en `audit.events`; cabeceras de seguridad (CSP, COOP, `Permissions-Policy`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`) en nginx y HSTS en Caddy.
+- Auditoría de accesos y acciones en `audit.events` (`auth.login`, `user.create`, `user.update`, `user.password_changed`, `user.password_reset`, entre otras; nunca se guardan contraseñas ni hashes); cabeceras de seguridad (CSP, COOP, `Permissions-Policy`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`) en nginx y HSTS en Caddy.
+- Gestión de usuarios: solo `admin` (`users:manage`). Las cuentas se desactivan en lugar de borrarse; un administrador no puede cambiar su propio rol ni desactivarse y debe quedar al menos un `admin` activo. Todo cambio o restablecimiento de contraseña actualiza `password_changed_at` (migración `0004_user_password_changed_at`) e invalida access y refresh tokens emitidos antes.
 - Pendiente: Swagger/`/docs` y `/metrics` quedan expuestos por el backend; no hay bloqueo por intentos fallidos por cuenta ni gestor de secretos externo.

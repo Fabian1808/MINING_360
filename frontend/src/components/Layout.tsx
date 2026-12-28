@@ -1,16 +1,18 @@
 import { Suspense, useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   ClipboardCheck,
   Database,
   FlaskConical,
   Gauge,
   LoaderCircle,
+  Lock,
   LogOut,
   Map,
   Menu,
   Mountain,
   ShieldCheck,
+  UserRound,
   Workflow,
   X,
 } from 'lucide-react';
@@ -34,6 +36,7 @@ const NAV_ITEMS: Array<{
   { to: '/scenarios', label: 'Escenarios Simulados', short: 'Escenarios', icon: FlaskConical, end: false, permission: PERMISSIONS.scenariosRead },
   { to: '/management', label: 'Gestión Operativa', short: 'Gestión', icon: ClipboardCheck, end: false, permission: PERMISSIONS.managementRead },
   { to: '/governance', label: 'Gobierno de Datos', short: 'Gobernanza', icon: Database, end: false, permission: PERMISSIONS.governanceRead },
+  { to: '/users', label: 'Usuarios', short: 'Usuarios', icon: UserRound, end: false, permission: PERMISSIONS.usersManage },
 ];
 
 function visibleNavItems(user: User | null) {
@@ -131,6 +134,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             <p className="truncate text-sm font-medium text-ink-100">{user?.full_name ?? 'Usuario'}</p>
             <p className="truncate text-[0.68rem] uppercase tracking-wider text-ink-400">{user?.role_label}</p>
           </div>
+          <Link
+            to="/account"
+            onClick={onNavigate}
+            title="Mi cuenta y cambio de contraseña"
+            aria-label="Mi cuenta y cambio de contraseña"
+            className="rounded-sm p-1.5 text-ink-400 transition hover:bg-ink-700 hover:text-white"
+          >
+            <Lock className="h-4 w-4" aria-hidden />
+          </Link>
           <button
             type="button"
             onClick={logout}

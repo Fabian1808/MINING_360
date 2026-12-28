@@ -31,7 +31,9 @@ export function LoginPage() {
     return <Navigate to={defaultPathFor(user)} replace />;
   }
 
-  const requestedPath = (location.state as { from?: string } | null)?.from;
+  const locationState = location.state as { from?: string; notice?: string } | null;
+  const requestedPath = locationState?.from;
+  const notice = locationState?.notice;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -122,6 +124,15 @@ export function LoginPage() {
                 : 'Ingresa con tu cuenta corporativa.'}
             </p>
           </div>
+
+          {notice && (
+            <p
+              role="status"
+              className="mb-4 rounded-sm border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200"
+            >
+              {notice}
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="panel space-y-4 p-5 sm:p-6" noValidate>
             <div>

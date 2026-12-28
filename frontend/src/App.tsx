@@ -32,6 +32,12 @@ const ScenariosPage = lazy(() =>
 const ManagementPage = lazy(() =>
   import('./pages/ManagementPage').then((module) => ({ default: module.ManagementPage })),
 );
+const UsersPage = lazy(() =>
+  import('./pages/UsersPage').then((module) => ({ default: module.UsersPage })),
+);
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((module) => ({ default: module.AccountPage })),
+);
 
 function ProtectedRoute() {
   const { user, initializing } = useAuth();
@@ -79,6 +85,8 @@ export function App() {
               <Route path="scenarios" element={page(PERMISSIONS.scenariosRead, <ScenariosPage />)} />
               <Route path="management" element={page(PERMISSIONS.managementRead, <ManagementPage />)} />
               <Route path="governance" element={page(PERMISSIONS.governanceRead, <GovernancePage />)} />
+              <Route path="users" element={page(PERMISSIONS.usersManage, <UsersPage />)} />
+              <Route path="account" element={<AccountPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Route>
