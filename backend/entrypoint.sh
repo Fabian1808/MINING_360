@@ -41,5 +41,6 @@ if [ "${RUN_TESTS:-0}" = "1" ]; then
   exit 0
 fi
 
-echo "[entrypoint] Iniciando API en :8000"
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+# Render (y otros PaaS) inyectan PORT; en Docker Compose local se usa 8000.
+echo "[entrypoint] Iniciando API en :${PORT:-8000}"
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --forwarded-allow-ips="${FORWARDED_ALLOW_IPS:-127.0.0.1}"

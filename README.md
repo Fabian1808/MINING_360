@@ -16,8 +16,9 @@
 | Conectores ETL y Gobernanza | `minem_boletin_v1`, `oefa_monitoreo_v1`, validación SHA-256 y CLI `scripts/validate_etl.py` |
 | Escenarios y Gestión | Multi-KPI aislado (`simulated_scenario` / `DS-SIM-*`), cambios con aprobación y auditoría |
 | Cadena de Valor | 14 etapas, grafo SVG interactivo y flujos físico/financiero/información |
-| CI/CD y observabilidad | `.github/workflows/ci.yml` (backend, frontend, docker y E2E informativo), `.github/workflows/publish.yml` (GHCR en tags `v*`), `X-Request-ID`, logs JSON y `GET /metrics` Prometheus |
-| Documentación | README y `docs/01` a `docs/10` (auditoría de despliegue web) |
+| CI/CD y observabilidad | `.github/workflows/ci.yml` (backend, frontend, docker + imagen gratuita y E2E informativo), `.github/workflows/publish.yml` (GHCR en tags `v*`), `X-Request-ID`, logs JSON y `GET /metrics` Prometheus |
+| Despliegue gratuito (demo pública) | `render.yaml` + `deploy/free/Dockerfile` (imagen todo-en-uno SPA + API) + Neon Postgres/PostGIS gratuito; guía en `docs/11-despliegue-gratuito.md` |
+| Documentación | README y `docs/01` a `docs/11` (auditoría de despliegue web y despliegue gratuito) |
 
 ## Arquitectura en una vista
 
@@ -83,7 +84,7 @@ Todas las rutas de negocio exigen JWT. Desde la Fase 2 existe RBAC por rol en AP
 
 ```bash
 make test            # backend (pytest) + frontend (Vitest)
-make test-backend    # 73 pruebas de API y datos
+make test-backend    # 77 pruebas de API y datos
 make test-frontend   # 52 pruebas de componentes, páginas y utilidades
 make test-e2e        # 8 pruebas Playwright contra http://127.0.0.1:5173
 ```
@@ -92,7 +93,7 @@ make test-e2e        # 8 pruebas Playwright contra http://127.0.0.1:5173
 - **Frontend:** Vitest + Testing Library con API mockeada.
 - **E2E:** Playwright con Chromium y SwiftShader para renderizar WebGL en headless. Requiere el stack levantado en `:5173` o `E2E_BASE_URL`; si se ejecuta con el servidor Vite local, Playwright lo inicia automáticamente. La primera vez: `cd frontend && npx playwright install chromium`.
 
-Conteo actual: **73 pruebas backend** (pytest), **52 frontend** (Vitest) y **8 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción), build Docker + validación de `docker-compose.prod.yml` y un job **E2E informativo** (`continue-on-error`) que levanta el stack de desarrollo y ejecuta Playwright; cuando se confirme su estabilidad en el runner pasará a bloquear el pipeline. El workflow `Publish images` publica `mining360-backend` y `mining360-frontend` en GitHub Container Registry (`ghcr.io/<propietario>`) al empujar un tag `v*` o manualmente desde Actions; el frontend se construye con `VITE_DEMO_LOGIN=false`.
+Conteo actual: **77 pruebas backend** (pytest), **52 frontend** (Vitest) y **8 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción), build Docker + validación de `docker-compose.prod.yml` + build y prueba de la imagen todo-en-uno de `deploy/free/Dockerfile` (sirve la SPA y responde `/livez` sin base de datos) y un job **E2E informativo** (`continue-on-error`) que levanta el stack de desarrollo y ejecuta Playwright; cuando se confirme su estabilidad en el runner pasará a bloquear el pipeline. El workflow `Publish images` publica `mining360-backend` y `mining360-frontend` en GitHub Container Registry (`ghcr.io/<propietario>`) al empujar un tag `v*` o manualmente desde Actions; el frontend se construye con `VITE_DEMO_LOGIN=false`.
 
 ## Desarrollo local (sin contenedor de frontend)
 
@@ -124,7 +125,7 @@ Vite escucha en `http://localhost:5173` y proxya `/api` a `http://127.0.0.1:8010
 | Variable | Valor por defecto (dev) | Uso |
 | --- | --- | --- |
 | `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | `mining360` / `mining360` / `mining360_dev` | Contenedor PostgreSQL |
-| `DATABASE_URL` | `postgresql+psycopg://mining360:mining360_dev@db:5432/mining360` | SQLAlchemy/Alembic |
+| `DATABASE_URL` | `postgresql+psycopg://mining360:mining360_dev@db:5432/mining360` | SQLAlchemy/Alembic; acepta `postgresql://…` (Neon) y lo normaliza a `postgresql+psycopg://…` |
 | `JWT_SECRET` | secreto de desarrollo | Firma HS256; **cambiar en producción** |
 | `JWT_EXPIRE_MINUTES` | `480` | Vigencia del token |
 | `DEMO_AS_OF` | `2026-12-27` | Fecha de corte de los datos sintéticos |
@@ -135,6 +136,21 @@ Vite escucha en `http://localhost:5173` y proxya `/api` a `http://127.0.0.1:8010
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | vacío en dev, obligatorio en prod | Administrador inicial idempotente (`app.seed.admin`); contraseña ≥ 12 caracteres |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` (uvicorn) / `*` en prod | Confía en `X-Forwarded-For` solo detrás de nginx/Caddy para rate limiting por IP real |
 | `VITE_DEMO_LOGIN` | `true` (build) / `false` en prod | Muestra y precarga las cuentas demo en el login |
+| `STATIC_DIR` | vacío (solo API) | Directorio con la SPA compilada; en la imagen gratuita es `/app/static` y FastAPI sirve la SPA con fallback de rutas |
+| `PORT` | `8000` | Puerto de uvicorn dentro del contenedor del backend; Render inyecta su propio `PORT` |
+
+## Demo pública gratuita (Render Free + Neon Free)
+
+Ruta pensada para publicar el proyecto en la web **sin pagar nada** (por ejemplo, para LinkedIn): un único Web Service Docker en Render sirve la SPA y la API en el mismo origen, y la base PostgreSQL/PostGIS vive en Neon (el Postgres gratuito de Render caduca a los 30 días). La imagen es `deploy/free/Dockerfile` y el blueprint es `render.yaml`.
+
+1. Crear un proyecto gratuito en [Neon](https://console.neon.tech) (región AWS `us-east-1`/Virginia) y copiar la cadena de conexión **directa** (`postgresql://…`, sin `-pooler`).
+2. En [Render](https://dashboard.render.com): **New → Blueprint**, conectar este repositorio y aplicar `render.yaml`; pegar la URL de Neon en `DATABASE_URL` cuando la pida. Render genera `JWT_SECRET` y despliega la URL pública `https://<servicio>.onrender.com`.
+3. El arranque espera a Neon, aplica las 4 migraciones, ejecuta la semilla y crea las cuentas demo (`SEED_DEMO_USERS=1`). El login muestra los botones de acceso rápido porque la imagen gratuita se compila con `VITE_DEMO_LOGIN=true`.
+
+- **Frío:** Render duerme el servicio tras 15 min sin tráfico y tarda ~1 min en despertar; se puede mantener caliente con un monitor HTTP gratuito (UptimeRobot/cron-job.org) apuntando a `/livez` o `/login`, **nunca** a `/api/v1/health` (despertaría Neon y consumiría sus 100 CU-hours/mes). El health check de Render usa `/livez`, que no consulta la base.
+- **Sin Redis:** el plan gratuito no incluye Redis; el rate limiting y la revocación `jti` usan el fallback en memoria (instancia única). El cambio de contraseña sigue invalidando sesiones por la marca `pwc` guardada en la base.
+- **Modo demo vs. uso real:** el blueprint usa datos y cuentas sintéticas de demostración. Para uso real: base nueva en Neon, `SEED_DEMO_USERS=0`, `ADMIN_EMAIL`/`ADMIN_PASSWORD` en Render y compilar con `--build-arg VITE_DEMO_LOGIN=false`.
+- Guía paso a paso, límites de los planes gratuitos y solución de problemas: [11 · Despliegue gratuito](docs/11-despliegue-gratuito.md).
 
 ## Despliegue en producción (VPS con Docker + dominio)
 
@@ -155,6 +171,8 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ```text
 .
 ├── docker-compose.yml        # db (PostGIS), backend (FastAPI), frontend (nginx)
+├── docker-compose.prod.yml   # VPS con Caddy + nginx + Redis
+├── render.yaml               # Blueprint Render Free + Neon (demo pública gratuita)
 ├── Makefile                  # atajos de operación y pruebas
 ├── .env.example
 ├── backend/
@@ -167,9 +185,12 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 │   │   ├── seed/             # contenido y semilla idempotente
 │   │   └── services/         # KPI, organización y serializadores
 │   ├── migrations/           # Alembic (inicial + revisiones 0002 a 0004)
-│   ├── tests/                # pytest (73 pruebas)
+│   ├── tests/                # pytest (77 pruebas)
 │   ├── Dockerfile
 │   └── entrypoint.sh
+├── deploy/
+│   ├── Caddyfile             # TLS automático para VPS
+│   └── free/Dockerfile       # imagen todo-en-uno SPA + API (Render/Neon)
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/            # Login, Ejecutivo, Áreas, Detalle, Gemelo, Procesos, Gobernanza, Gestión, Escenarios, Usuarios, Mi cuenta, 404
@@ -195,6 +216,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 - [08 · Informe de Fase 2](docs/08-informe-fase-2.md)
 - [09 · Auditoría Final](docs/09-auditoria-final.md)
 - [10 · Auditoría de despliegue web](docs/10-auditoria-despliegue-web.md)
+- [11 · Despliegue gratuito (Render + Neon)](docs/11-despliegue-gratuito.md)
 
 ## Limitaciones residuales para producción real
 
@@ -202,6 +224,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 - Rate limiting y revocación JWT usan Redis (`redis:7-alpine`) con fallback automático en memoria si `REDIS_URL` no está definido; el cliente reintenta la conexión cada 15 s si Redis no está disponible al arrancar.
 - Las ingestas ETL (`POST /etl/ingest`) ya persisten las filas normalizadas en `governance.dataset_records` (migración `0003_etl_dataset_records`) y se reflejan en el conteo de registros de gobernanza; siguen sin alimentar KPIs históricos.
 - Despliegue TLS/HTTPS listo vía `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build` (Caddy + `.env.prod.example`).
+- Demo pública gratuita lista vía `render.yaml` + `deploy/free/Dockerfile` + Neon Free (ver `docs/11-despliegue-gratuito.md`): sin Redis, sin réplicas, con arranque en frío de ~1 min si Render duerme, base Neon de 1 GB / 100 CU-hours al mes y datos demo que cualquier visitante con la cuenta `admin` demo puede modificar (para uso real, base nueva y modo real).
 - Sincronización HTTP oficial lista vía `scripts/sync_public_sources.py --url <URL> --connector <minem_boletin_v1|oefa_monitoreo_v1> [--dry-run]` (manual; no hay descarga programada ni almacenamiento de objetos para el crudo).
 - Gestión de usuarios limitada a lo descrito (no hay recuperación de contraseña por correo ni borrado físico de cuentas; un usuario desactivado conserva su historial de auditoría). El cambio de contraseña invalida los tokens previos, pero la revocación de `jti` en Redis se conserva hasta su expiración natural.
-- Pendientes operativos: backups de PostgreSQL, observabilidad externa (Grafana/logs), convertir el job E2E informativo en bloqueante cuando se estabilice en CI, validar el primer tag `v*` en el workflow de publicación a GHCR, despliegue continuo, gestor de secretos externo y decisión final de hosting (VPS con dominio propio ya documentado, o adaptación a PaaS).
+- Pendientes operativos: backups de PostgreSQL, observabilidad externa (Grafana/logs), convertir el job E2E informativo en bloqueante cuando se estabilice en CI, validar el primer tag `v*` en el workflow de publicación a GHCR, ejecutar el primer despliegue real del blueprint gratuito (requiere cuentas de Render y Neon), gestor de secretos externo y decisión final si se quiere dominio propio/VPS (ruta ya documentada en `docs/10`).

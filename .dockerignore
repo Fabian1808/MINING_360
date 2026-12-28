@@ -1,0 +1,25 @@
+# Contexto raíz usado solo por `deploy/free/Dockerfile` (imagen todo-en-uno).
+.git
+.github
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!.env.prod.example
+docs
+scripts
+*.md
+Makefile
+docker-compose*.yml
+render.yaml
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+frontend/coverage
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.venv
+**/*.log

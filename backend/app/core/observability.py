@@ -102,16 +102,18 @@ async def observability_middleware(request: Request, call_next: Callable) -> Res
             response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
             if request.url.path.startswith("/api/v1/auth"):
                 response.headers["Cache-Control"] = "no-store"
-        logger.info(
-            json.dumps(
-                {
-                    "event": "http_request",
-                    "request_id": request_id,
-                    "method": request.method,
-                    "path": route_path,
-                    "status": status_code,
-                    "duration_ms": round(duration_s * 1000, 2),
-                },
-                ensure_ascii=False,
+        # Las sondas de vida exitosas (cada pocos segundos en Render) no ensucian los logs.
+        if request.url.path != "/livez" or status_code >= 400:
+            logger.info(
+                json.dumps(
+                    {
+                        "event": "http_request",
+                        "request_id": request_id,
+                        "method": request.method,
+                        "path": route_path,
+                        "status": status_code,
+                        "duration_ms": round(duration_s * 1000, 2),
+                    },
+                    ensure_ascii=False,
+                )
             )
-        )

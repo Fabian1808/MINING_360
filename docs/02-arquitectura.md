@@ -185,8 +185,9 @@ src/
 | `frontend` | `frontend/Dockerfile` (Node 22 build → `nginxinc/nginx-unprivileged:1.27-alpine`) | `${FRONTEND_PORT:-5173}` → 8080 | `wget /` (healthcheck de imagen) |
 
 - `backend/Dockerfile`: ejecuta la API como usuario sin privilegios `appuser` (UID 10001).
-- `backend/entrypoint.sh`: espera la base, aplica migraciones, ejecuta semilla (ambas configurables), crea el admin definido por `ADMIN_EMAIL`/`ADMIN_PASSWORD` si existe y arranca uvicorn con `--proxy-headers`; si `RUN_TESTS=1` ejecuta pytest y termina.
+- `backend/entrypoint.sh`: espera la base, aplica migraciones, ejecuta semilla (ambas configurables), crea el admin definido por `ADMIN_EMAIL`/`ADMIN_PASSWORD` si existe y arranca uvicorn en `${PORT:-8000}` con `--proxy-headers --forwarded-allow-ips="${FORWARDED_ALLOW_IPS:-127.0.0.1}"`; si `RUN_TESTS=1` ejecuta pytest y termina.
 - `frontend/nginx.conf`: escucha en `:8080` sin root, fallback SPA (`try_files`), proxy `/api/` a `http://backend:8000`, gzip, caché inmutable para `/assets/` y cabeceras de seguridad repetidas en cada `location` (CSP, COOP, `Permissions-Policy`, `nosniff`, `SAMEORIGIN`, `Referrer-Policy`).
+- **Despliegue gratuito (Render Free + Neon Free):** `deploy/free/Dockerfile` construye la SPA con Node 22 y la copia en `/app/static` de la imagen Python (`STATIC_DIR=/app/static`); FastAPI sirve la SPA con `mount_spa` (fallback a `index.html`, `/assets` con caché inmutable, CSP y 404 JSON para `/api/*` desconocido) y la API en el mismo origen. `render.yaml` define el Web Service `plan: free`, `healthCheckPath: /livez` (sonda sin consulta a la BD para no despertar Neon) y `DATABASE_URL` de Neon como variable manual. El engine SQLAlchemy normaliza `postgresql://…` a `postgresql+psycopg://…`, usa `pool_recycle=300` y `prepare_threshold=None` (compatible con el pooler de Neon). Guía: `docs/11-despliegue-gratuito.md`.
 - `Makefile`: `up`, `down`, `build`, `migrate`, `seed`, `test`, `test-backend`, `test-frontend`, `test-e2e`, `build-frontend`, `dev-backend`, `dev-frontend`, `clean`.
 
 ## Estrategia de pruebas
@@ -195,11 +196,11 @@ src/
 flowchart LR
     PT[Playwright E2E · 8] -->|UI real| FE[Frontend en :5173]
     VT[Vitest · 52] -->|mock API| C[Componentes y páginas]
-    PY[pytest · 73] -->|HTTP + DB real| A[API FastAPI]
+    PY[pytest · 77] -->|HTTP + DB real| A[API FastAPI]
     A --> T[(mining360_test)]
 ```
 
-- **pytest:** `conftest.py` fija variables de entorno antes de importar la app, recrea `mining360_test`, aplica Alembic y semilla; usa `TestClient`. Cubre auth (incluido bootstrap de admin), usuarios y contraseñas, ejecutivo, áreas, gemelo digital, procesos, gobernanza, escenarios, gestión, ETL y búsqueda.
+- **pytest:** `conftest.py` fija variables de entorno antes de importar la app, recrea `mining360_test`, aplica Alembic y semilla; usa `TestClient`. Cubre auth (incluido bootstrap de admin), usuarios y contraseñas, ejecutivo, áreas, gemelo digital, procesos, gobernanza, escenarios, gestión, ETL, búsqueda y despliegue gratuito (`test_free_deploy.py`: URL de Neon y SPA servida por FastAPI).
 - **Vitest:** `jsdom`, fixtures tipados (`src/test/fixtures.ts`), mocks de `useApi`, `EChart` y escena 3D. Cubre formato, API, KPI, login, ejecutivo, gemelo digital (incluido fallback WebGL), procesos, gobernanza, gestión, usuarios, mi cuenta y rutas protegidas/404.
 - **Playwright:** flujos reales contra frontend + backend (login, credenciales inválidas, áreas y detalle, gemelo 3D, cadena de valor/gobernanza, 404). En headless usa SwiftShader para WebGL. Puede apuntar al contenedor nginx con `E2E_BASE_URL`.
 
@@ -209,7 +210,8 @@ flowchart LR
 - JWT con `sub`, `role`, `iat`, `exp`, `iss=mining360-api`; algoritmo fijado en HS256 al decodificar.
 - `JWT_SECRET` por defecto es solo de desarrollo; en `ENVIRONMENT=production` se rechazan secretos cortos, el valor por defecto y los placeholders `REEMPLAZAR…`. Lo mismo aplica a `ADMIN_PASSWORD`.
 - Refresh token en cookie `HttpOnly` (`SameSite=Lax`, `Secure` en producción) con rotación y revocación por `jti`; el frontend renueva ante un 401 y reintenta la petición una vez.
-- Rate limiting por IP real del cliente (`FORWARDED_ALLOW_IPS=*` solo en producción detrás de Caddy→nginx) con Redis (script Lua atómico) y fallback en memoria; Redis se reintenta cada 15 s si no está disponible al arrancar.
+- Rate limiting por IP real del cliente (`FORWARDED_ALLOW_IPS=*` solo en producción detrás de Caddy→nginx o del proxy de Render) con Redis (script Lua atómico) y fallback en memoria; Redis se reintenta cada 15 s si no está disponible al arrancar. En la imagen gratuita (sin Redis) el fallback en memoria es el modo normal de una única instancia.
+- Endpoints de sistema: `/livez` (sonda de vida sin base de datos, usada por Render y disponible para keep-alive), `/api/v1/health` (comprueba base y Redis), `/metrics` y `/` (JSON de la API o `index.html` si `STATIC_DIR` está configurado).
 - Auditoría de accesos y acciones en `audit.events` (`auth.login`, `user.create`, `user.update`, `user.password_changed`, `user.password_reset`, entre otras; nunca se guardan contraseñas ni hashes); cabeceras de seguridad (CSP, COOP, `Permissions-Policy`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`) en nginx y HSTS en Caddy.
 - Gestión de usuarios: solo `admin` (`users:manage`). Las cuentas se desactivan en lugar de borrarse; un administrador no puede cambiar su propio rol ni desactivarse y debe quedar al menos un `admin` activo. Todo cambio o restablecimiento de contraseña actualiza `password_changed_at` (migración `0004_user_password_changed_at`) e invalida access y refresh tokens emitidos antes.
 - Pendiente: Swagger/`/docs` y `/metrics` quedan expuestos por el backend; no hay bloqueo por intentos fallidos por cuenta ni gestor de secretos externo.

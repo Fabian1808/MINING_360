@@ -1,7 +1,10 @@
+from pathlib import Path
+
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -13,6 +16,71 @@ from app.core.redis_store import get_redis_client
 from app.db.session import get_db
 
 settings = get_settings()
+
+# Misma CSP que `frontend/nginx.conf` para la SPA servida por FastAPI (imagen todo-en-uno).
+_SPA_CSP = (
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; "
+    "worker-src 'self' blob:; frame-ancestors 'self';"
+)
+
+
+class _ImmutableStaticFiles(StaticFiles):
+    """Assets con hash de Vite: caché inmutable de un año."""
+
+    async def get_response(self, path: str, scope) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
+        return response
+
+
+def resolve_static_index(static_dir: str | None) -> Path | None:
+    """Devuelve `static_dir/index.html` si existe; `None` desactiva el modo SPA."""
+    raw = (static_dir or "").strip()
+    if not raw:
+        return None
+    index = Path(raw).resolve() / "index.html"
+    return index if index.is_file() else None
+
+
+def _html_response(index: Path) -> FileResponse:
+    return FileResponse(
+        index,
+        media_type="text/html",
+        headers={"Cache-Control": "no-cache", "Content-Security-Policy": _SPA_CSP},
+    )
+
+
+def mount_spa(application: FastAPI, static_dir: str | None) -> Path | None:
+    """Sirve la SPA compilada sin tapar `/api`, `/docs`, `/metrics` ni `/livez`.
+
+    Debe llamarse después de registrar los routers de la API: el catch-all va al final.
+    Las rutas del cliente (p. ej. `/areas/PLA-PRO`) reciben `index.html`; los recursos
+    inexistentes bajo `/api/` responden 404 JSON en lugar de HTML.
+    """
+    index = resolve_static_index(static_dir)
+    if index is None:
+        return None
+    static_root = index.parent
+    assets_dir = static_root / "assets"
+    if assets_dir.is_dir():
+        application.mount("/assets", _ImmutableStaticFiles(directory=assets_dir), name="assets")
+
+    @application.get("/{full_path:path}", include_in_schema=False)
+    def spa_fallback(full_path: str) -> Response:
+        if full_path == "api" or full_path.startswith("api/"):
+            return JSONResponse(status_code=404, content={"detail": "Recurso no encontrado."})
+        candidate = (static_root / full_path).resolve()
+        if full_path and candidate.is_file() and candidate.is_relative_to(static_root):
+            headers = {"Cache-Control": "public, max-age=3600", "Content-Security-Policy": _SPA_CSP}
+            return FileResponse(candidate, headers=headers)
+        return _html_response(index)
+
+    return index
+
+
+_static_index = resolve_static_index(settings.static_dir)
 
 app = FastAPI(
     title=settings.app_name,
@@ -64,14 +132,24 @@ async def _observability_middleware(request: Request, call_next) -> Response:
 
 
 @app.get("/", tags=["Sistema"])
-def root() -> dict:
+def root():
+    # Con la SPA compilada (STATIC_DIR) la raíz sirve la interfaz; sin ella, la API responde JSON.
+    if _static_index is not None:
+        return _html_response(_static_index)
     return {
         "name": settings.app_name,
         "version": settings.app_version,
         "docs": "/docs",
         "health": f"{settings.api_v1_prefix}/health",
         "metrics": "/metrics",
+        "live": "/livez",
     }
+
+
+@app.get("/livez", tags=["Sistema"], include_in_schema=False)
+def liveness() -> dict:
+    """Sonda de vida sin consulta a la base de datos (health check de Render / keep-alive)."""
+    return {"status": "ok", "version": settings.app_version}
 
 
 @app.get("/metrics", tags=["Sistema"], include_in_schema=False)
@@ -106,3 +184,6 @@ def health(db: Session = Depends(get_db)) -> dict:
 
 
 app.include_router(api_router, prefix=settings.api_v1_prefix)
+
+# Catch-all de la SPA al final: nunca debe capturar rutas de la API ni la documentación.
+_static_index = mount_spa(app, settings.static_dir)

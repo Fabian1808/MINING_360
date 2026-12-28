@@ -1,0 +1,51 @@
+# Blueprint de Render (plan Free) + Neon Postgres gratuito con PostGIS.
+# Guía paso a paso: docs/11-despliegue-gratuito.md
+#
+# Un único Web Service Docker (imagen todo-en-uno) sirve la SPA y la API en el mismo origen.
+# La base de datos NO es Render Postgres (caduca a los 30 días en el plan Free): se conecta
+# un proyecto gratuito de Neon pegando su cadena de conexión en DATABASE_URL.
+services:
+  - type: web
+    name: mining360
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    dockerfilePath: ./deploy/free/Dockerfile
+    dockerContext: .
+    # Sonda de vida sin consulta a la BD: Render la ejecuta cada pocos segundos y así Neon
+    # puede suspender su compute por inactividad sin agotar las 100 CU-hours gratis al mes.
+    healthCheckPath: /livez
+    envVars:
+      # Pegar aquí la cadena de conexión de Neon (postgresql://...); la app usa psycopg 3.
+      - key: DATABASE_URL
+        sync: false
+      # Render genera un secreto aleatorio de 256 bits; nunca se guarda en el repositorio.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: JWT_EXPIRE_MINUTES
+        value: "60"
+      - key: JWT_REFRESH_EXPIRE_MINUTES
+        value: "10080"
+      - key: RUN_MIGRATIONS
+        value: "1"
+      - key: SEED_ON_START
+        value: "1"
+      # Demo pública: crea las 4 cuentas sintéticas del README. Para uso real, poner "0",
+      # usar una base nueva y definir ADMIN_EMAIL/ADMIN_PASSWORD en el panel de Render.
+      - key: SEED_DEMO_USERS
+        value: "1"
+      - key: DEMO_AS_OF
+        value: "2026-12-27"
+      - key: RATE_LIMIT_AUTH_PER_MINUTE
+        value: "10"
+      - key: RATE_LIMIT_API_PER_MINUTE
+        value: "180"
+      # El contenedor solo es alcanzable a través del proxy de Render; confiar en
+      # X-Forwarded-For permite rate limiting por IP real del visitante.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
