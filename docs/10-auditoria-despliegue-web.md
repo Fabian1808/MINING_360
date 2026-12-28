@@ -137,7 +137,7 @@ Nada de esto es un rediseño: son correcciones concretas y acotadas. La lista pr
 
 ## 6. Estado de correcciones aplicadas (2026-12-28)
 
-Cambios aplicados en código y pendientes de validación en el CI de GitHub (no había Docker ni Node en la máquina local).
+Cambios aplicados en código y validados por el CI de GitHub (run `52311282785` sobre `16bcf87`: backend, frontend y docker en verde). En la máquina local no había Docker ni Node.
 
 | Hallazgo | Estado | Cambio aplicado |
 | --- | --- | --- |
@@ -167,3 +167,4 @@ Cambios aplicados en código y pendientes de validación en el CI de GitHub (no 
 - Revisión por inspección de `frontend/nginx.conf`, `deploy/Caddyfile`, `frontend/Dockerfile`, `backend/Dockerfile` y de los cambios TypeScript (`api.ts`, `AuthContext.tsx`, `LoginPage.tsx`, tests).
 - El CI de GitHub valida en ejecución `pytest` (con Redis), `vitest`, `tsc -b && vite build`, `docker compose build` y `docker compose -f docker-compose.prod.yml --env-file .env.prod.example config -q`.
 - No ejecutado localmente: `pytest` completo (requiere PostgreSQL/PostGIS), `vitest`, `playwright` ni `docker compose` (sin Docker/Node en la máquina).
+- **Validación en CI (GitHub Actions):** run `52311282785` sobre el commit `16bcf87`: jobs `backend` (pytest con PostgreSQL/PostGIS + Redis), `frontend` (Vitest + `tsc -b && vite build`) y `docker` (`docker compose build` + `docker compose -f docker-compose.prod.yml --env-file .env.prod.example config -q`) con conclusión `success`.
