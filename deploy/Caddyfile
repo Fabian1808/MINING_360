@@ -6,7 +6,11 @@
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		-Server
 	}
 
-	reverse_proxy frontend:80
+	# El frontend nginx corre sin privilegios y escucha en :8080.
+	reverse_proxy frontend:8080
 }

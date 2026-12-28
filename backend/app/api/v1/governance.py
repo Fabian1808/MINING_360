@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload
 
 from app.api.deps import DbSession, require_permission
-from app.models import DataClassification, DataSource, Dataset, KpiObservation, User
+from app.models import DataClassification, DataSource, Dataset, DatasetRecord, KpiObservation, User
 from app.schemas.governance import (
     DatasetRead,
     GovernanceOverview,
@@ -39,6 +39,13 @@ def overview(db: DbSession, _user: GovernanceReader) -> GovernanceOverview:
         db.execute(
             select(KpiObservation.dataset_id, func.count(KpiObservation.id)).group_by(
                 KpiObservation.dataset_id
+            )
+        ).all()
+    )
+    record_counts = dict(
+        db.execute(
+            select(DatasetRecord.dataset_id, func.count(DatasetRecord.id)).group_by(
+                DatasetRecord.dataset_id
             )
         ).all()
     )
@@ -77,7 +84,7 @@ def overview(db: DbSession, _user: GovernanceReader) -> GovernanceOverview:
                 publication_date=ds.publication_date.isoformat() if ds.publication_date else None,
                 download_date=ds.download_date.isoformat() if ds.download_date else None,
                 transformations=ds.transformations,
-                observation_count=obs_counts.get(ds.id, 0),
+                observation_count=obs_counts.get(ds.id, 0) + record_counts.get(ds.id, 0),
             )
         )
 

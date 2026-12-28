@@ -6,6 +6,20 @@ from collections import deque
 
 from app.core.redis_store import get_redis_client
 
+# Incremento y expiración atómicos en Redis: evita claves sin TTL si el proceso cae entre INCR y EXPIRE.
+_RATE_LIMIT_LUA = """
+local current = redis.call('INCR', KEYS[1])
+if current == 1 then
+  redis.call('EXPIRE', KEYS[1], ARGV[1])
+end
+local ttl = redis.call('TTL', KEYS[1])
+if ttl < 0 then
+  redis.call('EXPIRE', KEYS[1], ARGV[1])
+  ttl = tonumber(ARGV[1])
+end
+return {current, ttl}
+"""
+
 
 class SlidingWindowRateLimiter:
     """Rate limiter thread-safe por clave con soporte Redis (y fallback en memoria)."""
@@ -17,16 +31,16 @@ class SlidingWindowRateLimiter:
     def allow(self, key: str, limit: int, window_seconds: float = 60.0) -> tuple[bool, int]:
         if limit <= 0:
             return True, 0
+        window = max(1, int(window_seconds))
         redis_client = get_redis_client()
         if redis_client is not None:
             try:
                 rkey = f"mining360:rl:{key}"
-                count = int(redis_client.incr(rkey))
-                if count == 1:
-                    redis_client.expire(rkey, max(1, int(window_seconds)))
+                count, ttl = redis_client.eval(_RATE_LIMIT_LUA, 1, rkey, window)
+                count = int(count)
+                ttl = int(ttl)
                 if count > limit:
-                    ttl = int(redis_client.ttl(rkey))
-                    return False, max(1, ttl if ttl > 0 else int(window_seconds))
+                    return False, max(1, ttl if ttl > 0 else window)
                 return True, 0
             except Exception:  # noqa: BLE001
                 pass

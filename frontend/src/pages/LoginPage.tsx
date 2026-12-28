@@ -13,12 +13,16 @@ const DEMO_ACCOUNTS = [
   { role: 'Analista', email: 'analista@mining360.demo', password: 'Mining360!Analyst' },
 ];
 
+// En producción se compila con VITE_DEMO_LOGIN=false (ver docker-compose.prod.yml): no se
+// muestran ni precargan cuentas demo con contraseñas públicas.
+const DEMO_LOGIN_ENABLED = import.meta.env.VITE_DEMO_LOGIN !== 'false';
+
 export function LoginPage() {
   const { user, initializing, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [email, setEmail] = useState('ejecutivo@mining360.demo');
-  const [password, setPassword] = useState('Mining360!Exec');
+  const [email, setEmail] = useState(DEMO_LOGIN_ENABLED ? 'ejecutivo@mining360.demo' : '');
+  const [password, setPassword] = useState(DEMO_LOGIN_ENABLED ? 'Mining360!Exec' : '');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -112,7 +116,11 @@ export function LoginPage() {
           <div className="mb-6">
             <p className="eyebrow">Acceso a la plataforma</p>
             <h2 className="headline mt-1 text-3xl text-white">Iniciar sesión</h2>
-            <p className="mt-1.5 text-sm text-ink-300">Ingresa con tu cuenta corporativa de demostración.</p>
+            <p className="mt-1.5 text-sm text-ink-300">
+              {DEMO_LOGIN_ENABLED
+                ? 'Ingresa con tu cuenta corporativa de demostración.'
+                : 'Ingresa con tu cuenta corporativa.'}
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="panel space-y-4 p-5 sm:p-6" noValidate>
@@ -128,7 +136,7 @@ export function LoginPage() {
                   autoComplete="username"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="usuario@mining360.demo"
+                  placeholder="usuario@empresa.com"
                   className="w-full bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-500"
                   required
                 />
@@ -181,30 +189,32 @@ export function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-5 rounded-sm border border-ink-700 bg-ink-900/60 p-4">
-            <p className="eyebrow mb-2.5">Cuentas demo · clic para completar</p>
-            <div className="grid grid-cols-2 gap-2">
-              {DEMO_ACCOUNTS.map((account) => (
-                <button
-                  key={account.email}
-                  type="button"
-                  onClick={() => useDemo(account)}
-                  className={`rounded-sm border px-2.5 py-2 text-left transition ${
-                    email === account.email
-                      ? 'border-brand/60 bg-brand/10'
-                      : 'border-ink-600 bg-ink-850 hover:border-ink-400'
-                  }`}
-                >
-                  <span className="block text-xs font-semibold text-ink-100">{account.role}</span>
-                  <span className="mt-0.5 block truncate font-mono text-[0.62rem] text-ink-400">{account.email}</span>
-                </button>
-              ))}
+          {DEMO_LOGIN_ENABLED && (
+            <div className="mt-5 rounded-sm border border-ink-700 bg-ink-900/60 p-4">
+              <p className="eyebrow mb-2.5">Cuentas demo · clic para completar</p>
+              <div className="grid grid-cols-2 gap-2">
+                {DEMO_ACCOUNTS.map((account) => (
+                  <button
+                    key={account.email}
+                    type="button"
+                    onClick={() => useDemo(account)}
+                    className={`rounded-sm border px-2.5 py-2 text-left transition ${
+                      email === account.email
+                        ? 'border-brand/60 bg-brand/10'
+                        : 'border-ink-600 bg-ink-850 hover:border-ink-400'
+                    }`}
+                  >
+                    <span className="block text-xs font-semibold text-ink-100">{account.role}</span>
+                    <span className="mt-0.5 block truncate font-mono text-[0.62rem] text-ink-400">{account.email}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2.5 text-[0.68rem] leading-relaxed text-ink-400">
+                Usuarios ficticios con contraseñas de demostración. La sesión se almacena en este navegador y expira según
+                la configuración del servidor.
+              </p>
             </div>
-            <p className="mt-2.5 text-[0.68rem] leading-relaxed text-ink-400">
-              Usuarios ficticios con contraseñas de demostración. La sesión se almacena en este navegador y expira según
-              la configuración del servidor.
-            </p>
-          </div>
+          )}
         </div>
       </section>
     </div>

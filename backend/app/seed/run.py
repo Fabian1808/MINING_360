@@ -65,15 +65,14 @@ DEMO_USERS: list[tuple[str, str, UserRole, str]] = [
     ("operaciones@mining360.demo", "Jefe de Operaciones", UserRole.OPERACIONES, "Mining360!Ops"),
     ("analista@mining360.demo", "Analista de Gestión", UserRole.ANALISTA, "Mining360!Analyst"),
 ]
-PASSWORD_HASHES: dict[str, str] = {email: hash_password(pwd) for email, _, _, pwd in DEMO_USERS}
 
 OFFICIAL_SOURCES: list[tuple[str, str, str, str, str, str]] = [
-    ("SRC-MINEM", "Ministerio de Energía y Minas (MINEM)", "Ministerio de Energía y Minas del Perú", "https://www.gob.pe/minem", "Consultar términos de uso del portal", "Fuente priorizada para estadística minera sectorial (producción, precios, exportaciones). Conector ETL planificado para Fase 7; no hay datos cargados."),
-    ("SRC-INGEMMET", "Instituto Geológico, Minero y Metalúrgico (INGEMMET)", "INGEMMET", "https://www.gob.pe/ingemmet", "Consultar términos de uso del portal", "Cartografía geológica, catastro minero y recursos. Conector ETL planificado para Fase 7; no hay datos cargados."),
-    ("SRC-PNDA", "Plataforma Nacional de Datos Abiertos", "Gobierno del Perú", "https://www.datosabiertos.gob.pe", "Consultar licencia de cada conjunto de datos", "Catálogo de datasets abiertos del Estado peruano. Conector ETL planificado para Fase 7; no hay datos cargados."),
-    ("SRC-INEI", "Instituto Nacional de Estadística e Informática (INEI)", "INEI", "https://www.gob.pe/inei", "Consultar términos de uso del portal", "Estadísticas económicas, sociales y territoriales. Conector ETL planificado para Fase 7; no hay datos cargados."),
-    ("SRC-SENACE", "Servicio Nacional de Certificación Ambiental para las Inversiones Sostenibles (SENACE)", "SENACE", "https://www.gob.pe/senace", "Consultar términos de uso del portal", "Instrumentos de gestión ambiental y estudios de proyectos. Conector ETL planificado para Fase 7; no hay datos cargados."),
-    ("SRC-OEFA", "Organismo de Evaluación y Fiscalización Ambiental (OEFA)", "OEFA", "https://www.gob.pe/oefa", "Consultar términos de uso del portal", "Fiscalización ambiental y reportes de monitoreo. Conector ETL planificado para Fase 7; no hay datos cargados."),
+    ("SRC-MINEM", "Ministerio de Energía y Minas (MINEM)", "Ministerio de Energía y Minas del Perú", "https://www.gob.pe/minem", "Consultar términos de uso del portal", "Fuente priorizada para estadística minera sectorial (producción, precios, exportaciones). Conector ETL minem_boletin_v1 disponible; sin datos cargados hasta ejecutar una ingesta explícita."),
+    ("SRC-INGEMMET", "Instituto Geológico, Minero y Metalúrgico (INGEMMET)", "INGEMMET", "https://www.gob.pe/ingemmet", "Consultar términos de uso del portal", "Cartografía geológica, catastro minero y recursos. Sin conector ETL específico todavía; sin datos cargados."),
+    ("SRC-PNDA", "Plataforma Nacional de Datos Abiertos", "Gobierno del Perú", "https://www.datosabiertos.gob.pe", "Consultar licencia de cada conjunto de datos", "Catálogo de datasets abiertos del Estado peruano. Sin conector ETL específico todavía; sin datos cargados."),
+    ("SRC-INEI", "Instituto Nacional de Estadística e Informática (INEI)", "INEI", "https://www.gob.pe/inei", "Consultar términos de uso del portal", "Estadísticas económicas, sociales y territoriales. Sin conector ETL específico todavía; sin datos cargados."),
+    ("SRC-SENACE", "Servicio Nacional de Certificación Ambiental para las Inversiones Sostenibles (SENACE)", "SENACE", "https://www.gob.pe/senace", "Consultar términos de uso del portal", "Instrumentos de gestión ambiental y estudios de proyectos. Sin conector ETL específico todavía; sin datos cargados."),
+    ("SRC-OEFA", "Organismo de Evaluación y Fiscalización Ambiental (OEFA)", "OEFA", "https://www.gob.pe/oefa", "Consultar términos de uso del portal", "Fiscalización ambiental y reportes de monitoreo. Conector ETL oefa_monitoreo_v1 disponible; sin datos cargados hasta ejecutar una ingesta explícita."),
 ]
 
 DATASETS: list[tuple[str, str, str, str, str]] = [
@@ -149,9 +148,19 @@ def seed_all(db: Session) -> bool:
         dataset_map[code] = ds
     db.flush()
 
-    # --- Usuarios ---
-    for email, full_name, role, _pwd in DEMO_USERS:
-        db.add(User(email=email, full_name=full_name, role=role, password_hash=PASSWORD_HASHES[email]))
+    # --- Usuarios demo (solo si están habilitados; en producción se usa el admin por entorno) ---
+    if settings.seed_demo_users:
+        for email, full_name, role, password in DEMO_USERS:
+            db.add(
+                User(
+                    email=email,
+                    full_name=full_name,
+                    role=role,
+                    password_hash=hash_password(password),
+                )
+            )
+    else:
+        logger.info("Cuentas demo omitidas (SEED_DEMO_USERS=0).")
 
     # --- Organización ---
     domain_map: dict[str, Domain] = {}
@@ -381,6 +390,49 @@ def seed_all(db: Session) -> bool:
     return True
 
 
+def ensure_admin_user(db: Session) -> bool:
+    """Crea el administrador definido por entorno (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) si no existe.
+
+    Es idempotente: si el correo ya existe no modifica su contraseña ni su rol. Se ejecuta
+    siempre al arrancar (también con `SEED_ON_START=0`) para que un despliegue nuevo tenga
+    un administrador válido sin depender de las cuentas demo públicas.
+    """
+    settings = get_settings()
+    email = (settings.admin_email or "").strip().lower()
+    password = settings.admin_password or ""
+    if not email and not password:
+        return False
+    if not email or not password:
+        logger.warning("ADMIN_EMAIL y ADMIN_PASSWORD deben definirse juntos; no se crea administrador.")
+        return False
+    existing = db.scalar(select(User).where(User.email == email))
+    if existing is not None:
+        logger.info("Administrador de entorno ya existe (%s); no se modifica.", email)
+        return False
+    admin = User(
+        email=email,
+        full_name=(settings.admin_full_name or "Administrador MINING 360").strip(),
+        role=UserRole.ADMIN,
+        password_hash=hash_password(password),
+        is_active=True,
+    )
+    db.add(admin)
+    db.flush()
+    db.add(
+        AuditEvent(
+            actor_id=admin.id,
+            actor_email=email,
+            action="bootstrap.admin_created",
+            entity_type="user",
+            entity_id=str(admin.id),
+            details={"source": "environment"},
+        )
+    )
+    db.commit()
+    logger.info("Administrador de entorno creado (%s).", email)
+    return True
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     # Importar todos los modelos para registrar el metadata antes de create_all.
@@ -392,6 +444,7 @@ def main() -> None:
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         seed_all(db)
+        ensure_admin_user(db)
 
 
 if __name__ == "__main__":

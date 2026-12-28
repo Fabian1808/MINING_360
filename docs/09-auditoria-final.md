@@ -4,6 +4,8 @@
 **Versión:** `0.2.0`
 **Fecha:** 2026-12-27
 
+> **Nota (2026-12-28):** este informe refleja el estado al cierre de la Fase 2. Las correcciones de despliegue web (bootstrap de admin en producción, refresh automático en el frontend, cabeceras nginx en todos los `location`, rate limiting con IP real, Redis con reintento, hardening Docker y persistencia de ingestas ETL en `governance.dataset_records`) se detallan en `docs/10-auditoria-despliegue-web.md`, sección 6. Las notas de fuentes oficiales de `seed/run.py` y fixtures ya no mencionan «Fase 7».
+
 ## 1. Hallazgos de auditoría y correcciones aplicadas
 
 | Categoría | Hallazgo detectado | Corrección aplicada |

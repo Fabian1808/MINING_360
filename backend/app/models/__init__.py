@@ -4,7 +4,7 @@ from app.models.audit import AuditEvent
 from app.models.contracts import Contract
 from app.models.digital_twin import Layer, LayerKind, Installation, installation_layers
 from app.models.finance import BudgetCategory, BudgetLine
-from app.models.governance import DataClassification, DataSource, Dataset
+from app.models.governance import DataClassification, DataSource, Dataset, DatasetRecord
 from app.models.hse import HseIncident
 from app.models.iam import User, UserRole
 from app.models.maintenance import Asset, AssetStatus
@@ -29,6 +29,7 @@ __all__ = [
     "DataClassification",
     "DataSource",
     "Dataset",
+    "DatasetRecord",
     "Domain",
     "HseIncident",
     "Installation",

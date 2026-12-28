@@ -56,6 +56,43 @@ export function clearSession() {
   }
 }
 
+interface RefreshPayload {
+  access_token?: string;
+  user?: unknown;
+}
+
+let refreshInFlight: Promise<string | null> | null = null;
+
+/**
+ * Renueva el access token usando la cookie HttpOnly de refresh (POST /auth/refresh).
+ * Comparte una única petición entre llamadas concurrentes para no rotar la cookie dos veces.
+ * Devuelve `null` si no hay sesión renovable; nunca lanza.
+ */
+function refreshSession(): Promise<string | null> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async (): Promise<string | null> => {
+      try {
+        const response = await fetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          credentials: 'same-origin',
+        });
+        if (!response.ok) return null;
+        const payload = (await response.json().catch(() => null)) as RefreshPayload | null;
+        if (!payload?.access_token) return null;
+        const user = payload.user ?? getStoredUser();
+        storeSession(payload.access_token, user);
+        return payload.access_token;
+      } catch {
+        return null;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+  }
+  return refreshInFlight;
+}
+
 function extractDetail(payload: unknown, fallback: string): string {
   if (typeof payload === 'string' && payload.trim()) {
     const trimmed = payload.trim();
@@ -80,16 +117,19 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, authenticated = true, signal } = options;
+async function sendRequest(
+  path: string,
+  method: string,
+  body: unknown,
+  authenticated: boolean,
+  signal: AbortSignal | undefined,
+  token: string | null,
+): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const token = getStoredToken();
   if (authenticated && token) headers.Authorization = `Bearer ${token}`;
-
-  let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    return await fetch(`${API_BASE}${path}`, {
       method,
       headers,
       credentials: 'same-origin',
@@ -100,10 +140,24 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     if ((error as Error).name === 'AbortError') throw error;
     throw new ApiError(0, 'No se pudo conectar con el servidor. Verifica que la API esté disponible.');
   }
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, authenticated = true, signal } = options;
+
+  let response = await sendRequest(path, method, body, authenticated, signal, getStoredToken());
 
   if (response.status === 401 && authenticated) {
-    clearSession();
-    unauthorizedListener?.();
+    // El access token expiró (en producción dura 60 min): intentar renovar con la cookie
+    // HttpOnly de refresh y repetir la petición una sola vez antes de cerrar la sesión.
+    const refreshedToken = await refreshSession();
+    if (refreshedToken) {
+      response = await sendRequest(path, method, body, authenticated, signal, refreshedToken);
+    }
+    if (response.status === 401) {
+      clearSession();
+      unauthorizedListener?.();
+    }
   }
 
   const contentType = response.headers.get('content-type') ?? '';

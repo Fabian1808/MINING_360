@@ -235,3 +235,51 @@ def test_role_change_applies_without_issuing_new_token(client: TestClient):
             user = db.query(User).filter(User.email == "operaciones@mining360.demo").one()
             user.role = original_role
             db.commit()
+
+
+def test_ensure_admin_user_bootstraps_idempotent_admin():
+    from sqlalchemy import select
+
+    from app.core.config import get_settings
+    from app.core.security import verify_password
+    from app.db.session import SessionLocal
+    from app.models import AuditEvent, User, UserRole
+    from app.seed.run import ensure_admin_user
+
+    settings = get_settings()
+    email = "bootstrap-admin@mining360.test"
+    password = "ClaveBootstrapSegura#2026"
+    previous = (settings.admin_email, settings.admin_password, settings.admin_full_name)
+    settings.admin_email = email
+    settings.admin_password = password
+    settings.admin_full_name = "Admin Bootstrap"
+    try:
+        with SessionLocal() as db:
+            assert ensure_admin_user(db) is True
+            user = db.scalar(select(User).where(User.email == email))
+            assert user is not None
+            assert user.role == UserRole.ADMIN
+            assert user.is_active is True
+            assert user.full_name == "Admin Bootstrap"
+            assert verify_password(password, user.password_hash)
+            event = db.scalar(
+                select(AuditEvent).where(
+                    AuditEvent.actor_id == user.id,
+                    AuditEvent.action == "bootstrap.admin_created",
+                )
+            )
+            assert event is not None
+
+            # Segunda ejecución: idempotente, no duplica ni modifica al usuario existente.
+            assert ensure_admin_user(db) is False
+    finally:
+        settings.admin_email, settings.admin_password, settings.admin_full_name = previous
+        with SessionLocal() as db:
+            leftover = db.scalar(select(User).where(User.email == email))
+            if leftover is not None:
+                for audit in db.scalars(
+                    select(AuditEvent).where(AuditEvent.actor_id == leftover.id)
+                ).all():
+                    db.delete(audit)
+                db.delete(leftover)
+                db.commit()

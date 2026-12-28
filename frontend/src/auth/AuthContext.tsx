@@ -53,7 +53,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((me) => {
         if (cancelled) return;
         setUser(me);
-        storeSession(token, me);
+        // apiRequest pudo renovar el token con /auth/refresh: conservar el token vigente.
+        const currentToken = getStoredToken() ?? token;
+        storeSession(currentToken, me);
+        if (currentToken !== token) setToken(currentToken);
       })
       .catch(() => {
         if (cancelled) return;

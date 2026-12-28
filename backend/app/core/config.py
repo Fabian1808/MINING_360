@@ -35,13 +35,30 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Semilla: los datos de referencia (áreas, KPIs, instalaciones, fuentes) se cargan siempre;
+    # las cuentas demo con contraseñas públicas solo si `SEED_DEMO_USERS=1` (por defecto en dev).
+    # En producción se recomienda `SEED_DEMO_USERS=0` y crear el admin desde las variables ADMIN_*.
+    seed_demo_users: bool = True
+    admin_email: str | None = None
+    admin_password: str | None = None
+    admin_full_name: str = "Administrador MINING 360"
+
     @model_validator(mode="after")
     def validate_production_secret(self) -> "Settings":
         if self.environment.lower() == "production":
-            if self.jwt_secret == _DEV_DEFAULT_SECRET or len(self.jwt_secret) < 32:
+            if (
+                self.jwt_secret == _DEV_DEFAULT_SECRET
+                or len(self.jwt_secret) < 32
+                or "REEMPLAZAR" in self.jwt_secret.upper()
+            ):
                 raise ValueError(
                     "JWT_SECRET inseguro para entorno production: define un secreto aleatorio de al menos 32 caracteres."
                 )
+        password = self.admin_password or ""
+        if password and (len(password) < 12 or "REEMPLAZAR" in password.upper()):
+            raise ValueError(
+                "ADMIN_PASSWORD inseguro: debe tener al menos 12 caracteres y no ser el valor de ejemplo."
+            )
         return self
 
     @property

@@ -58,6 +58,47 @@ describe('apiRequest', () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it('renueva el token con /auth/refresh y reintenta una vez tras un 401', async () => {
+    storeSession('token-vencido', { id: 'u1' });
+    const listener = vi.fn();
+    onUnauthorized(listener);
+    const fetchMock = vi.fn().mockImplementation((input: string, init?: RequestInit) => {
+      if (input.endsWith('/auth/refresh')) {
+        return Promise.resolve(
+          jsonResponse({ access_token: 'token-nuevo', user: { id: 'u1', email: 'u@demo' } }),
+        );
+      }
+      const authorization = (init?.headers as Record<string, string> | undefined)?.Authorization;
+      if (authorization === 'Bearer token-vencido') {
+        return Promise.resolve(jsonResponse({ detail: 'Sesión no válida o expirada.' }, 401));
+      }
+      return Promise.resolve(jsonResponse({ items: ['ok'] }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(apiRequest('/areas')).resolves.toEqual({ items: ['ok'] });
+
+    const refreshCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/auth/refresh'));
+    expect(refreshCall).toBeTruthy();
+    expect(refreshCall?.[1]).toMatchObject({ method: 'POST', credentials: 'same-origin' });
+    const areasCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/areas'));
+    expect(areasCalls).toHaveLength(2);
+    expect((areasCalls[1][1]?.headers as Record<string, string>).Authorization).toBe('Bearer token-nuevo');
+    expect(localStorage.getItem('mining360.token')).toBe('token-nuevo');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('no intenta refrescar el token cuando el 401 ocurre en el login', async () => {
+    storeSession('token-vencido', { id: 'u1' });
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ detail: 'Credenciales inválidas.' }, 401));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      apiRequest('/auth/login', { method: 'POST', body: { email: 'a' }, authenticated: false }),
+    ).rejects.toMatchObject({ status: 401, detail: 'Credenciales inválidas.' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('traduce errores de red a un mensaje claro', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(apiRequest('/areas')).rejects.toBeInstanceOf(ApiError);

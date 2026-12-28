@@ -35,7 +35,7 @@ def test_official_sources_are_registered_but_have_no_data(client: TestClient, au
         assert source["institution"]
         assert source["url"].startswith("https://")
         assert source["license"]
-        assert "no hay datos cargados" in source["access_notes"]
+        assert "sin datos cargados" in source["access_notes"].lower()
 
     demo = next(source for source in sources if source["code"] == "SRC-DEMO")
     assert demo["is_official"] is False

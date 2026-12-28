@@ -79,7 +79,7 @@ def test_etl_validate_catches_quality_errors(client: TestClient, auth_headers: d
 def test_etl_ingest_creates_dataset_and_audit_then_cleans_up(client: TestClient, auth_headers: dict[str, str]):
     from sqlalchemy import select
     from app.db.session import SessionLocal
-    from app.models import DataSource, Dataset
+    from app.models import DataSource, Dataset, DatasetRecord
 
     code = "DS-TEST-MINEM-2026-12"
     try:
@@ -99,6 +99,23 @@ def test_etl_ingest_creates_dataset_and_audit_then_cleans_up(client: TestClient,
         assert res.status_code == 201, res.text
         assert res.json()["dataset_code"] == code
         assert res.json()["connector_status"] == "active"
+        assert res.json()["records_persisted"] == 2
+
+        # Las filas normalizadas quedan persistidas y consultables en gobernanza.
+        with SessionLocal() as db:
+            ds = db.scalar(select(Dataset).where(Dataset.code == code))
+            assert ds is not None
+            records = db.scalars(
+                select(DatasetRecord).where(DatasetRecord.dataset_id == ds.id)
+            ).all()
+            assert len(records) == 2
+            assert {record.period for record in records} == {"2026-11", "2026-12"}
+            assert {record.payload["region"] for record in records} == {"Arequipa"}
+
+        overview = client.get(f"{API}/governance/overview", headers=auth_headers).json()
+        ingested = next(dataset for dataset in overview["datasets"] if dataset["code"] == code)
+        assert ingested["observation_count"] == 2
+        assert ingested["classification"] == "public_real"
 
         dup = client.post(
             f"{API}/etl/ingest",

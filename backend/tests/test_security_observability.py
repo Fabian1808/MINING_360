@@ -57,6 +57,27 @@ def test_production_rejects_default_jwt_secret():
         Settings(environment="production", jwt_secret=_DEV_DEFAULT_SECRET)
     with pytest.raises(ValueError, match="JWT_SECRET inseguro"):
         Settings(environment="production", jwt_secret="too-short")
+    with pytest.raises(ValueError, match="JWT_SECRET inseguro"):
+        Settings(
+            environment="production",
+            jwt_secret="REEMPLAZAR_CON_SECRETO_ALEATORIO_MINIMO_32_CARACTERES",
+        )
+    with pytest.raises(ValueError, match="ADMIN_PASSWORD inseguro"):
+        Settings(environment="production", jwt_secret="x" * 40, admin_password="corta")
+    with pytest.raises(ValueError, match="ADMIN_PASSWORD inseguro"):
+        Settings(
+            environment="production",
+            jwt_secret="x" * 40,
+            admin_password="REEMPLAZAR_PASSWORD_ADMIN_FUERTE",
+        )
+    # Un admin definido solo por entorno es válido si la contraseña es fuerte.
+    ok = Settings(
+        environment="production",
+        jwt_secret="x" * 40,
+        admin_email="admin@empresa.com",
+        admin_password="ClaveAdminMuyFuerte#2026",
+    )
+    assert ok.seed_demo_users is True
 
 
 def test_rate_limiter_sliding_window():

@@ -5,6 +5,8 @@
 **Fecha de corte de datos:** 2026-12-27 (`DEMO_AS_OF`)
 **Estado:** primera iteración funcional completa y verificada
 
+> **Documento histórico de Fase 1.** Limitaciones como «sin RBAC», «sin refresh token» o «sin conectores ETL» fueron superadas en la Fase 2; el estado vigente está en `docs/09-auditoria-final.md` y `docs/10-auditoria-despliegue-web.md`.
+
 ## 1. Funcionalidades entregadas
 
 ### Backend / API

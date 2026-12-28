@@ -33,7 +33,7 @@ describe('GovernancePage', () => {
 
     // Dataset sintético con trazabilidad completa.
     expect(screen.getByText('DS-DEMO-OPS-2026-12')).toBeInTheDocument();
-    expect(screen.getByText(/13 registros de KPI/)).toBeInTheDocument();
+    expect(screen.getByText(/13 registros de datos/)).toBeInTheDocument();
     expect(screen.getByText(/Generado por semilla determinista/)).toBeInTheDocument();
     expect(screen.getAllByText('Dato sintético de demostración').length).toBeGreaterThan(0);
   });

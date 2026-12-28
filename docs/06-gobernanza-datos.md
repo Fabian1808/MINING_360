@@ -30,7 +30,9 @@ La vista `/governance` y el endpoint `GET /api/v1/governance/overview` exponen e
 | `SRC-SENACE` | Servicio Nacional de Certificación Ambiental para las Inversiones Sostenibles (SENACE) | `registered` | 0 |
 | `SRC-DEMO` | Generador de datos sintéticos MINING 360 (`internal_seed`) | `internal_seed` | 7 |
 
-Las seis fuentes oficiales están registradas con institución, URL, licencia y notas de acceso, pero **no tienen conector ETL ni datos cargados**. Sus notas indican que el conector está planificado para la Fase 7. La UI las muestra como «Fuente oficial» y «Registrado · sin conector ETL» para evitar cualquier ambigüedad.
+Las seis fuentes oficiales están registradas con institución, URL, licencia y notas de acceso, pero **no tienen datos cargados** hasta ejecutar una ingesta explícita. Dos fuentes ya disponen de conector ETL (`SRC-MINEM` → `minem_boletin_v1`; `SRC-OEFA` → `oefa_monitoreo_v1`); INGEMMET, PNDA, INEI y SENACE están registradas sin conector específico todavía. La UI las muestra como «Fuente oficial» y su estado de conector (`Registrado · sin conector ETL` o `Activo`) para evitar cualquier ambigüedad.
+
+Al ingerir un CSV/JSON validado con `POST /api/v1/etl/ingest` (o `scripts/sync_public_sources.py`), las filas normalizadas se guardan en `governance.dataset_records` (migración `0003_etl_dataset_records`), el dataset aparece con su conteo de registros y la fuente pasa a `active`. Estas filas no modifican los KPIs históricos (que siguen siendo `synthetic_demo`).
 
 ## Datasets sintéticos
 
@@ -77,15 +79,15 @@ Cada dataset documenta: código, nombre, descripción, institución, URL de fuen
 
 ## Notas de política expuestas por el API
 
-- Los datos públicos reales se incorporarán mediante conectores independientes en la Fase 7.
+- Los datos públicos reales se incorporan mediante conectores ETL independientes (`minem_boletin_v1`, `oefa_monitoreo_v1`) y una ingesta explícita; el resto de fuentes siguen pendientes de conector.
 - Los datos sintéticos se identifican con la etiqueta «Dato sintético de demostración».
 - Las cifras de demostración nunca se tratan como presupuesto interno ni como dato oficial de una empresa.
 - Las fuentes oficiales registradas no implican datos cargados; el estado del conector lo indica.
 
 ## Próximos pasos de gobernanza
 
-1. Implementar el primer conector ETL a un portal público peruano con registro de versión, licencia y fecha de descarga.
-2. Añadir validación de esquema y reglas de calidad por dataset (completitud, rangos, frescura).
-3. Registrar transformaciones y linaje a nivel de campo/observación.
-4. Gestionar permisos por rol y clasificación (público, interno, restringido).
+1. Ampliar conectores ETL a INGEMMET, PNDA, INEI y SENACE, y programar la descarga periódica con almacenamiento del bruto.
+2. Conectar las filas de `dataset_records` con los KPI/series cuando exista una ingesta real validada (hoy los KPIs siguen siendo sintéticos).
+3. Registrar transformaciones y linaje a nivel de campo/observación y aplicar reglas de frescura por dataset.
+4. Gestionar usuarios y permisos desde la UI/API (hoy solo semilla y admin por variables de entorno).
 5. Incorporar catálogo de términos de negocio y stewardship por dominio.

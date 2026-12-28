@@ -64,7 +64,9 @@ Para detener: `docker compose down` (conserva el volumen de datos). Para borrar 
 | Operaciones | `operaciones@mining360.demo` | `Mining360!Ops` | Operación y gemelo |
 | Analista | `analista@mining360.demo` | `Mining360!Analyst` | Análisis y gobernanza |
 
-Todas las rutas de negocio exigen JWT. El rol se muestra en la interfaz; en esta fase no existen restricciones por rol más allá de la autenticación (ver limitaciones).
+Todas las rutas de negocio exigen JWT. Desde la Fase 2 existe RBAC por rol en API y UI (`backend/app/core/permissions.py`): `admin` tiene todos los permisos; `ejecutivo` y `analista` ven todos los módulos, con la aprobación de escenarios/solicitudes reservada a `admin` y `ejecutivo` y la gestión ETL para `admin` y `analista`; `operaciones` se limita a áreas, gemelo digital, procesos, búsqueda, lectura de escenarios y propuesta de solicitudes de gestión.
+
+> **Importante en producción:** estas cuentas demo solo se crean si `SEED_DEMO_USERS=1`. Por defecto en `docker-compose.prod.yml` se usa `SEED_DEMO_USERS=0` y el acceso inicial se crea con `ADMIN_EMAIL` / `ADMIN_PASSWORD` (variables obligatorias en `.env.prod`). El formulario de login solo muestra los botones demo si el frontend se compila con `VITE_DEMO_LOGIN=true`.
 
 ## Qué incluye la Fase 1
 
@@ -79,16 +81,16 @@ Todas las rutas de negocio exigen JWT. El rol se muestra en la interfaz; en esta
 
 ```bash
 make test            # backend (pytest) + frontend (Vitest)
-make test-backend    # 50 pruebas de API y datos
-make test-frontend   # 40 pruebas de componentes, páginas y utilidades
-make test-e2e        # 6 pruebas Playwright contra http://127.0.0.1:5173
+make test-backend    # 69 pruebas de API y datos
+make test-frontend   # 49 pruebas de componentes, páginas y utilidades
+make test-e2e        # 8 pruebas Playwright contra http://127.0.0.1:5173
 ```
 
 - **Backend:** pytest usa una base dedicada `mining360_test` que se recrea en cada sesión aplicando migraciones reales y semilla. Nunca toca la base de desarrollo.
 - **Frontend:** Vitest + Testing Library con API mockeada.
 - **E2E:** Playwright con Chromium y SwiftShader para renderizar WebGL en headless. Requiere el stack levantado en `:5173` o `E2E_BASE_URL`; si se ejecuta con el servidor Vite local, Playwright lo inicia automáticamente. La primera vez: `cd frontend && npx playwright install chromium`.
 
-Resultado de la última ejecución: **50 passed** (pytest), **40 passed** (Vitest), **6 passed** (Playwright contra el contenedor frontend).
+Conteo actual: **69 pruebas backend** (pytest), **49 frontend** (Vitest) y **8 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción) y build Docker + validación de `docker-compose.prod.yml`; las pruebas E2E se ejecutan con `make test-e2e` contra el stack levantado.
 
 ## Desarrollo local (sin contenedor de frontend)
 
@@ -125,8 +127,26 @@ Vite escucha en `http://localhost:5173` y proxya `/api` a `http://127.0.0.1:8010
 | `JWT_EXPIRE_MINUTES` | `480` | Vigencia del token |
 | `DEMO_AS_OF` | `2026-12-27` | Fecha de corte de los datos sintéticos |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Orígenes permitidos en desarrollo directo |
-| `BACKEND_PORT` / `FRONTEND_PORT` | `8010` / `5173` | Puertos publicados por Compose |
+| `BACKEND_PORT` / `FRONTEND_PORT` | `8010` / `5173` | Puertos publicados por Compose (el contenedor frontend escucha en `:8080` sin root) |
 | `RUN_MIGRATIONS` / `SEED_ON_START` | `1` / `1` | Automatización del entrypoint backend |
+| `SEED_DEMO_USERS` | `1` en dev, `0` en prod | Crea las 4 cuentas demo con contraseñas públicas solo si es `1` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | vacío en dev, obligatorio en prod | Administrador inicial idempotente (`app.seed.admin`); contraseña ≥ 12 caracteres |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1` (uvicorn) / `*` en prod | Confía en `X-Forwarded-For` solo detrás de nginx/Caddy para rate limiting por IP real |
+| `VITE_DEMO_LOGIN` | `true` (build) / `false` en prod | Muestra y precarga las cuentas demo en el login |
+
+## Despliegue en producción (VPS con Docker + dominio)
+
+```bash
+cp .env.prod.example .env.prod   # completar DOMAIN, POSTGRES_PASSWORD, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+# El DNS de DOMAIN debe apuntar a la IP del servidor y los puertos 80/443 estar abiertos.
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+- En un volumen nuevo, `SEED_ON_START=1` carga los datos de referencia sintéticos y `ADMIN_*` crea el administrador (sin cuentas demo).
+- Para una **demo pública** con los botones de acceso rápido: `SEED_DEMO_USERS=1` y `VITE_DEMO_LOGIN=true` en `.env.prod`.
+- Caddy emite el certificado TLS automáticamente; el frontend nginx corre sin privilegios en `:8080` y añade CSP y cabeceras de seguridad a todas las respuestas.
+- La sesión se renueva automáticamente: ante un 401, el frontend llama a `POST /api/v1/auth/refresh` (cookie `HttpOnly`) y reintenta la petición una vez.
+- Runbook y hallazgos de la auditoría: [10 · Auditoría de despliegue web](docs/10-auditoria-despliegue-web.md).
 
 ## Estructura del repositorio
 
@@ -145,7 +165,7 @@ Vite escucha en `http://localhost:5173` y proxya `/api` a `http://127.0.0.1:8010
 │   │   ├── seed/             # contenido y semilla idempotente
 │   │   └── services/         # KPI, organización y serializadores
 │   ├── migrations/           # Alembic (revisión inicial modular)
-│   ├── tests/                # pytest (50 pruebas)
+│   ├── tests/                # pytest (69 pruebas)
 │   ├── Dockerfile
 │   └── entrypoint.sh
 ├── frontend/
@@ -176,6 +196,9 @@ Vite escucha en `http://localhost:5173` y proxya `/api` a `http://127.0.0.1:8010
 ## Limitaciones residuales para producción real
 
 - Los datos operativos de la semilla siguen siendo sintéticos (`synthetic_demo`) hasta ejecutar una ingesta real o integración con ERP/SCADA/GIS.
-- Rate limiting y revocación JWT usan Redis (`redis:7-alpine`) con fallback automático en memoria si `REDIS_URL` no está definido.
+- Rate limiting y revocación JWT usan Redis (`redis:7-alpine`) con fallback automático en memoria si `REDIS_URL` no está definido; el cliente reintenta la conexión cada 15 s si Redis no está disponible al arrancar.
+- Las ingestas ETL (`POST /etl/ingest`) ya persisten las filas normalizadas en `governance.dataset_records` (migración `0003_etl_dataset_records`) y se reflejan en el conteo de registros de gobernanza; siguen sin alimentar KPIs históricos.
 - Despliegue TLS/HTTPS listo vía `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build` (Caddy + `.env.prod.example`).
-- Sincronización HTTP oficial lista vía `scripts/sync_public_sources.py --url <URL> --connector <minem_boletin_v1|oefa_monitoreo_v1> [--dry-run]`.
+- Sincronización HTTP oficial lista vía `scripts/sync_public_sources.py --url <URL> --connector <minem_boletin_v1|oefa_monitoreo_v1> [--dry-run]` (manual; no hay descarga programada ni almacenamiento de objetos para el crudo).
+- Sin gestión de usuarios ni cambio de contraseña desde la UI: los usuarios se crean con la semilla o con `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
+- Pendientes operativos: backups de PostgreSQL, observabilidad externa (Grafana/logs), job E2E bloqueante en CI, push de imágenes a un registry y despliegue continuo, gestor de secretos externo.

@@ -106,8 +106,9 @@ El estado de un área o dominio es el peor de sus KPI: `critico` > `alerta` > `e
 
 - **`DataSource`**: código único, nombre, institución, URL, licencia, notas de acceso, `is_official`, `connector_status` (`registered`, `internal_seed`), `last_verified_at`.
 - **`Dataset`**: código único, fuente, nombre, descripción, `classification` (`public_real`, `authorized_business`, `synthetic_demo`, `simulated_scenario`), institución, URL, fechas de publicación/descarga, período cubierto, unidad, transformaciones, nota de calidad, licencia.
+- **`DatasetRecord`** (`governance.dataset_records`, migración `0003_etl_dataset_records`): filas normalizadas y validadas que persiste cada ingesta ETL (`POST /api/v1/etl/ingest`): `dataset_id` (FK con `ON DELETE CASCADE`), `row_index`, `period` y `payload` JSONB. El resumen de gobernanza suma estas filas al `observation_count` del dataset. No alimentan KPIs históricos.
 
-En Fase 1 las 6 fuentes oficiales tienen `connector_status=registered` y 0 datasets; `SRC-DEMO` (`internal_seed`) agrupa los 7 datasets `synthetic_demo`.
+En Fase 1 las 6 fuentes oficiales tienen `connector_status=registered` y 0 datasets; `SRC-DEMO` (`internal_seed`) agrupa los 7 datasets `synthetic_demo`. Tras una ingesta ETL válida (conectores `minem_boletin_v1` o `oefa_monitoreo_v1`), la fuente pasa a `active` y el dataset ingerido aparece con su conteo de registros.
 
 ### Gemelo digital (`app/models/digital_twin.py`)
 
@@ -151,5 +152,7 @@ En Fase 1 las 6 fuentes oficiales tienen `connector_status=registered` y 0 datas
 ## Migraciones
 
 - Revisión inicial `9ab4c0894b16` crea todos los esquemas, tablas, índices y restricciones.
+- `0002_scenarios_approvals` añade `scenarios`, `scenario_kpis` y `change_requests`.
+- `0003_etl_dataset_records` añade `governance.dataset_records` con FK a `governance.datasets`.
 - `migrations/env.py` toma `get_settings().database_url`; por eso `DATABASE_URL` debe configurarse antes de importar la app en pruebas y contenedores.
 - Comandos: `alembic upgrade head`, `alembic downgrade -1`, `alembic current`.

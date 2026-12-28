@@ -169,19 +169,20 @@ src/
 | --- | --- | --- | --- |
 | `db` | `postgis/postgis:16-3.4` | `${POSTGRES_PORT:-5432}` | `pg_isready` |
 | `backend` | `backend/Dockerfile` (Python 3.12-slim) | `${BACKEND_PORT:-8010}` → 8000 | `curl /api/v1/health` |
-| `frontend` | `frontend/Dockerfile` (Node 22 build → nginx 1.27) | `${FRONTEND_PORT:-5173}` → 80 | `wget /` |
+| `frontend` | `frontend/Dockerfile` (Node 22 build → `nginxinc/nginx-unprivileged:1.27-alpine`) | `${FRONTEND_PORT:-5173}` → 8080 | `wget /` (healthcheck de imagen) |
 
-- `backend/entrypoint.sh`: espera la base, aplica migraciones, ejecuta semilla (ambas configurables) y arranca uvicorn; si `RUN_TESTS=1` ejecuta pytest y termina.
-- `frontend/nginx.conf`: fallback SPA (`try_files`), proxy `/api/` a `http://backend:8000`, gzip, caché inmutable para `/assets/`, cabeceras `nosniff`, `SAMEORIGIN` y `Referrer-Policy`.
+- `backend/Dockerfile`: ejecuta la API como usuario sin privilegios `appuser` (UID 10001).
+- `backend/entrypoint.sh`: espera la base, aplica migraciones, ejecuta semilla (ambas configurables), crea el admin definido por `ADMIN_EMAIL`/`ADMIN_PASSWORD` si existe y arranca uvicorn con `--proxy-headers`; si `RUN_TESTS=1` ejecuta pytest y termina.
+- `frontend/nginx.conf`: escucha en `:8080` sin root, fallback SPA (`try_files`), proxy `/api/` a `http://backend:8000`, gzip, caché inmutable para `/assets/` y cabeceras de seguridad repetidas en cada `location` (CSP, COOP, `Permissions-Policy`, `nosniff`, `SAMEORIGIN`, `Referrer-Policy`).
 - `Makefile`: `up`, `down`, `build`, `migrate`, `seed`, `test`, `test-backend`, `test-frontend`, `test-e2e`, `build-frontend`, `dev-backend`, `dev-frontend`, `clean`.
 
 ## Estrategia de pruebas
 
 ```mermaid
 flowchart LR
-    PT[Playwright E2E · 6] -->|UI real| FE[Frontend en :5173]
-    VT[Vitest · 40] -->|mock API| C[Componentes y páginas]
-    PY[pytest · 50] -->|HTTP + DB real| A[API FastAPI]
+    PT[Playwright E2E · 8] -->|UI real| FE[Frontend en :5173]
+    VT[Vitest · 49] -->|mock API| C[Componentes y páginas]
+    PY[pytest · 69] -->|HTTP + DB real| A[API FastAPI]
     A --> T[(mining360_test)]
 ```
 
@@ -193,6 +194,8 @@ flowchart LR
 
 - Contraseñas almacenadas como `scrypt$N$r$p$salt$hash`; comparación en tiempo constante.
 - JWT con `sub`, `role`, `iat`, `exp`, `iss=mining360-api`; algoritmo fijado en HS256 al decodificar.
-- `JWT_SECRET` por defecto es solo de desarrollo; debe reemplazarse en producción.
-- Swagger y API expuestos sin TLS en local; en producción se requiere proxy inverso TLS.
-- Sin rate limiting, sin bloqueo por intentos fallidos, sin refresh token, sin auditoría de accesos (existe tabla `audit.events` y se registra login).
+- `JWT_SECRET` por defecto es solo de desarrollo; en `ENVIRONMENT=production` se rechazan secretos cortos, el valor por defecto y los placeholders `REEMPLAZAR…`. Lo mismo aplica a `ADMIN_PASSWORD`.
+- Refresh token en cookie `HttpOnly` (`SameSite=Lax`, `Secure` en producción) con rotación y revocación por `jti`; el frontend renueva ante un 401 y reintenta la petición una vez.
+- Rate limiting por IP real del cliente (`FORWARDED_ALLOW_IPS=*` solo en producción detrás de Caddy→nginx) con Redis (script Lua atómico) y fallback en memoria; Redis se reintenta cada 15 s si no está disponible al arrancar.
+- Auditoría de accesos y acciones en `audit.events`; cabeceras de seguridad (CSP, COOP, `Permissions-Policy`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`) en nginx y HSTS en Caddy.
+- Pendiente: Swagger/`/docs` y `/metrics` quedan expuestos por el backend; no hay bloqueo por intentos fallidos por cuenta ni gestor de secretos externo.

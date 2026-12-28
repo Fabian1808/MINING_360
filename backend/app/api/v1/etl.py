@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.api.deps import DbSession, require_permission
 from app.etl import CONNECTOR_REGISTRY
-from app.models import AuditEvent, DataClassification, DataSource, Dataset, User
+from app.models import AuditEvent, DataClassification, DataSource, Dataset, DatasetRecord, User
 
 GovernanceReader = Annotated[User, Depends(require_permission("governance:read"))]
 EtlManager = Annotated[User, Depends(require_permission("etl:manage"))]
@@ -130,6 +130,21 @@ def ingest_payload(body: EtlIngestRequest, db: DbSession, user: EtlManager) -> d
     source.connector_status = "active"
     source.last_verified_at = now
     db.add(dataset)
+    db.flush()
+
+    # Persistir las filas normalizadas validadas para que el dataset tenga datos consultables
+    # y trazables (antes solo se creaba la ficha del catálogo y las filas se descartaban).
+    records = [
+        DatasetRecord(
+            dataset_id=dataset.id,
+            row_index=index,
+            period=str(row["periodo"]) if row.get("periodo") not in (None, "") else None,
+            payload=row,
+        )
+        for index, row in enumerate(report.normalized_rows)
+    ]
+    db.add_all(records)
+
     db.add(
         AuditEvent(
             actor_id=user.id,
@@ -142,6 +157,7 @@ def ingest_payload(body: EtlIngestRequest, db: DbSession, user: EtlManager) -> d
                 "classification": body.classification,
                 "row_count": report.row_count,
                 "valid_row_count": report.valid_row_count,
+                "records_persisted": len(records),
                 "warning_count": report.warning_count,
                 "checksum_sha256": report.checksum_sha256,
             },
@@ -155,5 +171,6 @@ def ingest_payload(body: EtlIngestRequest, db: DbSession, user: EtlManager) -> d
         "period_covered": dataset.period_covered,
         "source_code": source.code,
         "connector_status": source.connector_status,
+        "records_persisted": len(records),
         "report": report.to_dict(include_rows=False),
     }

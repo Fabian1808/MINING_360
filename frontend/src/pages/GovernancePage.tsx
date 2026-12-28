@@ -249,7 +249,7 @@ export function GovernancePage() {
                 </div>
                 <div>
                   <dt className="text-[0.62rem] uppercase tracking-wider text-ink-500">Observaciones</dt>
-                  <dd className="num mt-0.5 text-ink-200">{formatNumber(dataset.observation_count)} registro{dataset.observation_count === 1 ? '' : 's'} de KPI</dd>
+                  <dd className="num mt-0.5 text-ink-200">{formatNumber(dataset.observation_count)} registro{dataset.observation_count === 1 ? '' : 's'} de datos</dd>
                 </div>
                 <div>
                   <dt className="text-[0.62rem] uppercase tracking-wider text-ink-500">Publicación / descarga</dt>
