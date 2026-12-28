@@ -49,6 +49,6 @@ EXPOSE 8000
 
 # Sonda de vida sin consulta a la base: en Render/Neon el health check no debe despertar la BD.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD-SHELL curl -fsS "http://127.0.0.1:${PORT:-8000}/livez" || exit 1
+  CMD curl -fsS "http://127.0.0.1:${PORT:-8000}/livez" || exit 1
 
 ENTRYPOINT ["/app/entrypoint.sh"]
