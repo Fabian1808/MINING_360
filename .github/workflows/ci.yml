@@ -87,9 +87,10 @@ jobs:
           set -o pipefail
           docker build --progress=plain -f deploy/free/Dockerfile -t mining360-free:ci . 2>&1 | tee /tmp/free-build.log
       - name: Report free image build failure
-        if: steps.free_build.outcome == 'failure'
+        if: failure() && steps.free_build.outcome == 'failure'
         run: |
-          tail -n 30 /tmp/free-build.log | while IFS= read -r line; do
+          echo "::error title=free-image-build::docker build failed (exit != 0)"
+          tail -n 40 /tmp/free-build.log | while IFS= read -r line; do
             echo "::error title=free-image-build::$line"
           done
       - run: |
