@@ -81,7 +81,17 @@ jobs:
       - run: docker compose -f docker-compose.prod.yml --env-file .env.prod.example config -q
       # Imagen todo-en-uno del despliegue gratuito (Render + Neon) y prueba de la SPA embebida
       # sin base de datos: `/` y rutas profundas sirven index.html, `/api/*` desconocido da 404.
-      - run: docker build -f deploy/free/Dockerfile -t mining360-free:ci .
+      - name: Build free image
+        id: free_build
+        run: |
+          set -o pipefail
+          docker build --progress=plain -f deploy/free/Dockerfile -t mining360-free:ci . 2>&1 | tee /tmp/free-build.log
+      - name: Report free image build failure
+        if: steps.free_build.outcome == 'failure'
+        run: |
+          tail -n 30 /tmp/free-build.log | while IFS= read -r line; do
+            echo "::error title=free-image-build::$line"
+          done
       - run: |
           docker run --rm -i --entrypoint python mining360-free:ci - <<'PY'
           from fastapi.testclient import TestClient
