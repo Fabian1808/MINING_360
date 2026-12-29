@@ -45,7 +45,7 @@ describe('ExecutivePage', () => {
   it('renderiza banner sintético, KPIs, alertas y estados sin datos', () => {
     state.useApi = () => ({ data: overviewFixture, loading: false, error: null, reload: () => {} });
     renderPage();
-    expect(screen.getByRole('heading', { name: 'Unidad Minera Cerro Andino (sintética)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Unidad Minera Andes 360 (sintética)' })).toBeInTheDocument();
     expect(screen.getAllByText('Datos sintéticos de demostración').length).toBeGreaterThan(0);
     expect(screen.getByTestId('kpi-card-EXEC-PROD')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-card-EXEC-INV')).toBeInTheDocument();

@@ -449,7 +449,7 @@ export interface GovernanceOverview {
 }
 
 export interface SearchResult {
-  type: 'area' | 'installation' | 'kpi' | 'asset' | 'project' | 'contract';
+  type: 'area' | 'installation' | 'kpi' | 'asset' | 'project' | 'contract' | 'employee' | 'process';
   code: string;
   title: string;
   subtitle: string;
@@ -466,4 +466,74 @@ export interface HealthResponse {
   database: string;
   version: string;
   environment: string;
+}
+
+
+export type EmployeeStatus = 'activo' | 'licencia' | 'cesado';
+
+export interface EmployeeRead {
+  code: string;
+  full_name: string;
+  position: string;
+  email: string;
+  gerencia_code: string;
+  gerencia_name: string;
+  area_code: string | null;
+  area_name: string | null;
+  manager_code: string | null;
+  manager_name: string | null;
+  status: EmployeeStatus;
+  status_label: string;
+  work_center: string;
+  hire_date: string | null;
+  direct_reports_count: number;
+}
+
+export interface EmployeeNode extends EmployeeRead {
+  children: EmployeeNode[];
+}
+
+export interface GerenciaSummary {
+  code: string;
+  name: string;
+  short_name: string;
+  description: string | null;
+  mission: string | null;
+  headcount: number;
+  active_headcount: number;
+  area_count: number;
+  manager: EmployeeRead | null;
+}
+
+export interface OrgChartResponse {
+  classification: 'synthetic_demo';
+  classification_label: string;
+  as_of: string;
+  unit_code: string;
+  unit_name: string;
+  total_employees: number;
+  active_employees: number;
+  total_gerencias: number;
+  selected_gerencia_code: string | null;
+  gerencias: GerenciaSummary[];
+  roots: EmployeeNode[];
+  banner: string;
+}
+
+export interface EmployeeListResponse {
+  classification: 'synthetic_demo';
+  classification_label: string;
+  total: number;
+  filtered_total: number;
+  limit: number;
+  offset: number;
+  items: EmployeeRead[];
+}
+
+export interface EmployeeDetailResponse {
+  classification: 'synthetic_demo';
+  classification_label: string;
+  employee: EmployeeRead;
+  manager: EmployeeRead | null;
+  direct_reports: EmployeeRead[];
 }

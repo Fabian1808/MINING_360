@@ -8,7 +8,7 @@ from app.models.governance import DataClassification, DataSource, Dataset, Datas
 from app.models.hse import HseIncident
 from app.models.iam import User, UserRole
 from app.models.maintenance import Asset, AssetStatus
-from app.models.organization import Area, Company, Domain, MiningUnit
+from app.models.organization import Area, Company, Domain, Employee, Gerencia, MiningUnit
 from app.models.processes import ProcessFlow, ProcessStage
 from app.models.projects import Project
 from app.models.scenarios import Scenario, ScenarioKpi, ScenarioStatus
@@ -31,6 +31,8 @@ __all__ = [
     "Dataset",
     "DatasetRecord",
     "Domain",
+    "Employee",
+    "Gerencia",
     "HseIncident",
     "Installation",
     "KpiDefinition",

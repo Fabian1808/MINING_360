@@ -3,6 +3,7 @@ import type { User } from '../types';
 export type Permission =
   | 'executive:read'
   | 'areas:read'
+  | 'organization:read'
   | 'digital_twin:read'
   | 'processes:read'
   | 'governance:read'
@@ -20,6 +21,7 @@ export type Permission =
 export const PERMISSIONS = {
   executiveRead: 'executive:read',
   areasRead: 'areas:read',
+  organizationRead: 'organization:read',
   digitalTwinRead: 'digital_twin:read',
   processesRead: 'processes:read',
   governanceRead: 'governance:read',
@@ -37,6 +39,7 @@ export const PERMISSIONS = {
 
 const PATH_PERMISSIONS: Array<[prefix: string, permission: Permission]> = [
   ['/areas', PERMISSIONS.areasRead],
+  ['/organization', PERMISSIONS.organizationRead],
   ['/digital-twin', PERMISSIONS.digitalTwinRead],
   ['/processes', PERMISSIONS.processesRead],
   ['/scenarios', PERMISSIONS.scenariosRead],

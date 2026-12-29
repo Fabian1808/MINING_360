@@ -435,7 +435,7 @@ export function ProcessesPage() {
       </div>
 
       <p className="text-[0.68rem] text-ink-400">
-        Cadena de valor adaptada a cobre porfídico con tajo abierto y planta concentradora · Unidad Minera Cerro Andino
+        Cadena de valor adaptada a cobre porfídico con tajo abierto y planta concentradora · Unidad Minera Andes 360
         (sintética).
       </p>
     </div>

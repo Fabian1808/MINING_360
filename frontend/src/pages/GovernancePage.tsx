@@ -126,7 +126,7 @@ export function GovernancePage() {
       {realDatasets === 0 && (
         <div className="rounded-sm border border-sky-500/30 bg-sky-500/[0.07] px-4 py-3 text-xs leading-relaxed text-sky-100">
           <strong className="font-semibold">Transparencia de datos:</strong> los indicadores operativos actuales
-          provienen de datos sintéticos de demostración para la Unidad Minera Cerro Andino (sintética). Las fuentes
+          provienen de datos sintéticos de demostración para la Unidad Minera Andes 360 (sintética). Las fuentes
           oficiales están registradas y cuentan con validadores ETL (MINEM y OEFA) listos en Gestión Operativa, pero
           aún no se ha ejecutado ninguna ingesta pública real. Ningún indicador se presenta como dato real de una empresa.
         </div>

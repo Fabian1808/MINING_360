@@ -98,6 +98,8 @@ def test_protected_endpoints_require_authentication(client: TestClient):
         f"{API}/executive/overview",
         f"{API}/areas",
         f"{API}/areas/PLA-PRO",
+        f"{API}/organization/org-chart",
+        f"{API}/organization/employees",
         f"{API}/digital-twin/scene",
         f"{API}/digital-twin/installations/INST-PLANTA-01",
         f"{API}/processes/value-chain",
@@ -117,6 +119,7 @@ def _headers_for(client: TestClient, email: str, password: str) -> dict[str, str
 ALL_PERMISSIONS = [
     "executive:read",
     "areas:read",
+    "organization:read",
     "digital_twin:read",
     "processes:read",
     "governance:read",
@@ -134,6 +137,7 @@ ALL_PERMISSIONS = [
 
 OPERATIONS_PERMISSIONS = [
     "areas:read",
+    "organization:read",
     "digital_twin:read",
     "processes:read",
     "search:read",
@@ -174,6 +178,8 @@ def test_operaciones_can_access_operational_modules(client: TestClient):
         f"{API}/auth/me",
         f"{API}/areas",
         f"{API}/areas/PLA-PRO",
+        f"{API}/organization/org-chart",
+        f"{API}/organization/employees",
         f"{API}/digital-twin/scene",
         f"{API}/digital-twin/installations/INST-PLANTA-01",
         f"{API}/processes/value-chain",
@@ -193,6 +199,8 @@ def test_admin_ejecutivo_and_analista_can_access_all_modules(client: TestClient)
         f"{API}/executive/overview",
         f"{API}/areas",
         f"{API}/areas/PLA-PRO",
+        f"{API}/organization/org-chart",
+        f"{API}/organization/employees",
         f"{API}/digital-twin/scene",
         f"{API}/digital-twin/installations/INST-PLANTA-01",
         f"{API}/processes/value-chain",
@@ -205,6 +213,7 @@ def test_admin_ejecutivo_and_analista_can_access_all_modules(client: TestClient)
         for required in (
             "executive:read",
             "areas:read",
+            "organization:read",
             "digital_twin:read",
             "processes:read",
             "governance:read",

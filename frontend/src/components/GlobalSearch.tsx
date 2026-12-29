@@ -13,6 +13,8 @@ const TYPE_LABEL: Record<SearchResult['type'], string> = {
   asset: 'Activo',
   project: 'Proyecto',
   contract: 'Contrato',
+  employee: 'Colaborador',
+  process: 'Proceso',
 };
 
 export function GlobalSearch() {
@@ -110,7 +112,7 @@ export function GlobalSearch() {
               select(filtered[0]);
             }
           }}
-          placeholder="Buscar áreas, instalaciones, KPI…"
+          placeholder="Buscar áreas, instalaciones, personas, KPI…"
           aria-label="Búsqueda global"
           className="w-full bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-400"
         />

@@ -2,7 +2,7 @@
 
 **Plataforma de inteligencia minera y gemelo digital** para una operación peruana de cobre porfídico a tajo abierto con planta concentradora. Entrega una visión integrada de los flujos **físico, financiero y de información** en tres modos de producto: **Ejecutivo**, **Gemelo Digital** y **Gestión**.
 
-> **Aviso de datos — Fase 1.** La unidad representada es **«Unidad Minera Cerro Andino (sintética)»**. Todos los indicadores, presupuestos, proyectos, inventarios y contratos provienen de datasets `synthetic_demo` generados por semilla y etiquetados como **«Dato sintético de demostración»**. No representan a ninguna empresa ni operación real. Los indicadores sin observación se muestran como **«Sin datos»** y nunca se rellenan con ceros, promedios ni estimaciones.
+> **Aviso de datos — Fase 1.** La empresa y unidad representadas son **MINERA ANDES 360 S.A.C.** y **«Unidad Minera Andes 360 (sintética)»** (capacidad de referencia 50 000 t/d). Todos los indicadores, presupuestos, proyectos, inventarios y contratos provienen de datasets `synthetic_demo` generados por semilla y etiquetados como **«Dato sintético de demostración»**. No representan a ninguna empresa ni operación real. Los indicadores sin observación se muestran como **«Sin datos»** y nunca se rellenan con ceros, promedios ni estimaciones.
 
 ## Estado actual
 
@@ -16,9 +16,10 @@
 | Conectores ETL y Gobernanza | `minem_boletin_v1`, `oefa_monitoreo_v1`, validación SHA-256 y CLI `scripts/validate_etl.py` |
 | Escenarios y Gestión | Multi-KPI aislado (`simulated_scenario` / `DS-SIM-*`), cambios con aprobación y auditoría |
 | Cadena de Valor | 14 etapas, grafo SVG interactivo y flujos físico/financiero/información |
+| Organigrama | 11 gerencias y 164 colaboradores sintéticos con jefaturas, búsqueda y ficha interactiva |
 | CI/CD y observabilidad | `.github/workflows/ci.yml` (backend, frontend, docker + imagen gratuita y E2E informativo), `.github/workflows/publish.yml` (GHCR en tags `v*`), `X-Request-ID`, logs JSON y `GET /metrics` Prometheus |
 | Despliegue gratuito (demo pública) | `render.yaml` + `deploy/free/Dockerfile` (imagen todo-en-uno SPA + API) + Neon Postgres/PostGIS gratuito; guía en `docs/11-despliegue-gratuito.md` |
-| Documentación | README y `docs/01` a `docs/11` (auditoría de despliegue web y despliegue gratuito) |
+| Documentación | README y `docs/01` a `docs/12` (auditoría web, despliegue gratuito y organigrama) |
 
 ## Arquitectura en una vista
 
@@ -66,34 +67,35 @@ Para detener: `docker compose down` (conserva el volumen de datos). Para borrar 
 | Operaciones | `operaciones@mining360.demo` | `Mining360!Ops` | Operación y gemelo |
 | Analista | `analista@mining360.demo` | `Mining360!Analyst` | Análisis y gobernanza |
 
-Todas las rutas de negocio exigen JWT. Desde la Fase 2 existe RBAC por rol en API y UI (`backend/app/core/permissions.py`): `admin` tiene todos los permisos; `ejecutivo` y `analista` ven todos los módulos, con la aprobación de escenarios/solicitudes reservada a `admin` y `ejecutivo` y la gestión ETL para `admin` y `analista`; `operaciones` se limita a áreas, gemelo digital, procesos, búsqueda, lectura de escenarios y propuesta de solicitudes de gestión.
+Todas las rutas de negocio exigen JWT. Desde la Fase 2 existe RBAC por rol en API y UI (`backend/app/core/permissions.py`): `admin` tiene todos los permisos; `ejecutivo` y `analista` ven todos los módulos, con la aprobación de escenarios/solicitudes reservada a `admin` y `ejecutivo` y la gestión ETL para `admin` y `analista`; `operaciones` se limita a áreas, organigrama, gemelo digital, procesos, búsqueda, lectura de escenarios y propuesta de solicitudes de gestión.
 
 > **Importante en producción:** estas cuentas demo solo se crean si `SEED_DEMO_USERS=1`. Por defecto en `docker-compose.prod.yml` se usa `SEED_DEMO_USERS=0` y el acceso inicial se crea con `ADMIN_EMAIL` / `ADMIN_PASSWORD` (variables obligatorias en `.env.prod`). El formulario de login solo muestra los botones demo si el frontend se compila con `VITE_DEMO_LOGIN=true`.
 
 ## Qué incluye la Fase 1
 
 - **Centro de Control (modo Ejecutivo):** 16 KPI ejecutivos, semáforo por estado (`En plan`, `Desviación moderada`, `Desviación crítica`, `Sin datos`), alertas priorizadas, salud por dominio, presupuesto CAPEX/OPEX, portafolio de proyectos (SPI/CPI), materiales críticos y contratos por vencer.
+- **Organigrama (modo Gestión):** 11 gerencias y 164 colaboradores sintéticos en 3 niveles (gerente, jefaturas/superintendencias y equipos de apoyo), con headcount y personal activo por gerencia, búsqueda por nombre/cargo/código/área/correo, expandir/contraer, ficha con jefe directo y subordinados, enlace directo `?employee=EMP-####` y acceso desde la búsqueda global.
 - **Inventario de Áreas (modo Gestión):** 13 dominios y 185 áreas jerárquicas con responsable, estado agregado, KPI, presupuesto, instalaciones, activos, materiales, contratos, proyectos, incidentes, etapas del proceso y datasets. Búsqueda global en el encabezado.
 - **Gemelo Digital 3D:** escena interactiva de tajo abierto con planta concentradora; 17 instalaciones construidas con modelos procedurales, 7 capas físicas y 5 capas de insight, camiones animados, selección por clic o lista, foco de cámara, etiquetas y ficha de instalación con trazabilidad. Fallback accesible si el navegador no ofrece WebGL.
 - **Cadena de Valor:** 14 etapas del proceso cobre porfídico (exploración a entrega), 39 flujos entre etapas (13 materiales, 13 financieros, 13 de información) y 8 flujos transversales. Enlaces a áreas, instalaciones y etapas.
 - **Gobierno de Datos:** catálogo de 7 fuentes (6 portales públicos oficiales registrados sin ETL y 1 generador sintético), 7 datasets `synthetic_demo` con 33 observaciones trazables, clasificación y notas de calidad.
 - **Cuentas y seguridad:** un `admin` gestiona usuarios desde **Usuarios** (`/users`): crea cuentas con contraseña inicial de al menos 12 caracteres, cambia roles, desactiva/reactiva cuentas (no se borran, para conservar la auditoría) y restablece contraseñas. Cualquier usuario autenticado cambia su propia contraseña desde **Mi cuenta** (`/account`). Todo cambio de contraseña invalida los tokens emitidos antes del cambio. Un administrador no puede cambiar su propio rol ni desactivarse, y siempre debe quedar al menos un `admin` activo.
-- **API REST:** 27 rutas y 31 operaciones bajo `/api/v1`, respuestas tipadas con Pydantic, documentación OpenAPI.
+- **API REST:** 31 rutas y 35 operaciones bajo `/api/v1`, respuestas tipadas con Pydantic, documentación OpenAPI (incluye `/organization/org-chart`, `/organization/employees` y `/organization/employees/{code}`).
 
 ## Pruebas
 
 ```bash
 make test            # backend (pytest) + frontend (Vitest)
-make test-backend    # 77 pruebas de API y datos
-make test-frontend   # 52 pruebas de componentes, páginas y utilidades
-make test-e2e        # 8 pruebas Playwright contra http://127.0.0.1:5173
+make test-backend    # 84 pruebas de API y datos
+make test-frontend   # 56 pruebas de componentes, páginas y utilidades
+make test-e2e        # 9 pruebas Playwright contra http://127.0.0.1:5173
 ```
 
 - **Backend:** pytest usa una base dedicada `mining360_test` que se recrea en cada sesión aplicando migraciones reales y semilla. Nunca toca la base de desarrollo.
 - **Frontend:** Vitest + Testing Library con API mockeada.
 - **E2E:** Playwright con Chromium y SwiftShader para renderizar WebGL en headless. Requiere el stack levantado en `:5173` o `E2E_BASE_URL`; si se ejecuta con el servidor Vite local, Playwright lo inicia automáticamente. La primera vez: `cd frontend && npx playwright install chromium`.
 
-Conteo actual: **77 pruebas backend** (pytest), **52 frontend** (Vitest) y **8 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción), build Docker + validación de `docker-compose.prod.yml` + build y prueba de la imagen todo-en-uno de `deploy/free/Dockerfile` (sirve la SPA y responde `/livez` sin base de datos) y un job **E2E informativo** (`continue-on-error`) que levanta el stack de desarrollo y ejecuta Playwright; cuando se confirme su estabilidad en el runner pasará a bloquear el pipeline. El workflow `Publish images` publica `mining360-backend` y `mining360-frontend` en GitHub Container Registry (`ghcr.io/<propietario>`) al empujar un tag `v*` o manualmente desde Actions; el frontend se construye con `VITE_DEMO_LOGIN=false`.
+Conteo actual: **84 pruebas backend** (pytest), **56 frontend** (Vitest) y **9 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción), build Docker + validación de `docker-compose.prod.yml` + build y prueba de la imagen todo-en-uno de `deploy/free/Dockerfile` (sirve la SPA y responde `/livez` sin base de datos) y un job **E2E informativo** (`continue-on-error`) que levanta el stack de desarrollo y ejecuta Playwright; cuando se confirme su estabilidad en el runner pasará a bloquear el pipeline. El workflow `Publish images` publica `mining360-backend` y `mining360-frontend` en GitHub Container Registry (`ghcr.io/<propietario>`) al empujar un tag `v*` o manualmente desde Actions; el frontend se construye con `VITE_DEMO_LOGIN=false`.
 
 ## Desarrollo local (sin contenedor de frontend)
 
@@ -145,7 +147,7 @@ Ruta pensada para publicar el proyecto en la web **sin pagar nada** (por ejemplo
 
 1. Crear un proyecto gratuito en [Neon](https://console.neon.tech) (región AWS `us-east-1`/Virginia) y copiar la cadena de conexión **directa** (`postgresql://…`, sin `-pooler`).
 2. En [Render](https://dashboard.render.com): **New → Blueprint**, conectar este repositorio y aplicar `render.yaml`; pegar la URL de Neon en `DATABASE_URL` cuando la pida. Render genera `JWT_SECRET` y despliega la URL pública `https://<servicio>.onrender.com`.
-3. El arranque espera a Neon, aplica las 4 migraciones, ejecuta la semilla y crea las cuentas demo (`SEED_DEMO_USERS=1`). El login muestra los botones de acceso rápido porque la imagen gratuita se compila con `VITE_DEMO_LOGIN=true`.
+3. El arranque espera a Neon, aplica las 5 migraciones, ejecuta la semilla y crea las cuentas demo (`SEED_DEMO_USERS=1`). El login muestra los botones de acceso rápido porque la imagen gratuita se compila con `VITE_DEMO_LOGIN=true`.
 
 - **Frío:** Render duerme el servicio tras 15 min sin tráfico y tarda ~1 min en despertar; se puede mantener caliente con un monitor HTTP gratuito (UptimeRobot/cron-job.org) apuntando a `/livez` o `/login`, **nunca** a `/api/v1/health` (despertaría Neon y consumiría sus 100 CU-hours/mes). El health check de Render usa `/livez`, que no consulta la base.
 - **Sin Redis:** el plan gratuito no incluye Redis; el rate limiting y la revocación `jti` usan el fallback en memoria (instancia única). El cambio de contraseña sigue invalidando sesiones por la marca `pwc` guardada en la base.
@@ -177,15 +179,15 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ├── .env.example
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/           # auth, users, executive, areas, digital_twin, processes, governance, search…
+│   │   ├── api/v1/           # auth, users, executive, areas, organization, digital_twin, processes, governance, search…
 │   │   ├── core/             # configuración y seguridad (JWT + scrypt)
 │   │   ├── db/               # engine y sesión SQLAlchemy
 │   │   ├── models/           # 9 módulos ORM en esquemas PostgreSQL
 │   │   ├── schemas/          # contratos Pydantic
 │   │   ├── seed/             # contenido y semilla idempotente
 │   │   └── services/         # KPI, organización y serializadores
-│   ├── migrations/           # Alembic (inicial + revisiones 0002 a 0004)
-│   ├── tests/                # pytest (77 pruebas)
+│   ├── migrations/           # Alembic (inicial + revisiones 0002 a 0005)
+│   ├── tests/                # pytest (84 pruebas)
 │   ├── Dockerfile
 │   └── entrypoint.sh
 ├── deploy/
@@ -193,7 +195,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 │   └── free/Dockerfile       # imagen todo-en-uno SPA + API (Render/Neon)
 ├── frontend/
 │   ├── src/
-│   │   ├── pages/            # Login, Ejecutivo, Áreas, Detalle, Gemelo, Procesos, Gobernanza, Gestión, Escenarios, Usuarios, Mi cuenta, 404
+│   │   ├── pages/            # Login, Ejecutivo, Áreas, Organigrama, Detalle, Gemelo, Procesos, Gobernanza, Gestión, Escenarios, Usuarios, Mi cuenta, 404
 │   │   ├── three/            # modelos procedurales y escena R3F
 │   │   ├── components/       # layout, búsqueda, KPI, gráficos, UI
 │   │   ├── hooks/ lib/ auth/ # API, formato, sesión
@@ -217,6 +219,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 - [09 · Auditoría Final](docs/09-auditoria-final.md)
 - [10 · Auditoría de despliegue web](docs/10-auditoria-despliegue-web.md)
 - [11 · Despliegue gratuito (Render + Neon)](docs/11-despliegue-gratuito.md)
+- [12 · Organigrama y base organizacional](docs/12-organigrama-base-organizacional.md)
 
 ## Limitaciones residuales para producción real
 

@@ -30,6 +30,8 @@ from app.models import (
     DataSource,
     Dataset,
     Domain,
+    Employee,
+    Gerencia,
     HseIncident,
     Installation,
     KpiDefinition,
@@ -53,6 +55,11 @@ from app.seed.content_business import (
     KPI_DEFINITIONS,
     MATERIALS,
     PROJECTS,
+)
+from app.seed.content_org import (
+    GERENCIAS,
+    build_employee_specs,
+    gerencia_for_area,
 )
 from app.seed.content_processes import STAGES, TRANSVERSAL_FLOWS
 from app.seed.content_twin import CAMERA_HOME, INSTALLATIONS, LAYERS
@@ -95,11 +102,101 @@ def _area_owner(domain_names: dict[str, str], name: str, owner: str | None) -> s
     return owner or f"Jefatura de {name}"
 
 
+def _seed_employees(db: Session, area_map: dict[str, Area]) -> int:
+    """Inserta el organigrama sintético si aún no existen colaboradores."""
+    existing = db.scalar(select(func.count()).select_from(Employee))
+    if existing:
+        return 0
+    specs = build_employee_specs()
+    employee_map: dict[str, Employee] = {}
+    for spec in specs:
+        employee = Employee(
+            code=spec["code"],
+            full_name=spec["full_name"],
+            position=spec["position"],
+            email=spec["email"],
+            gerencia_code=spec["gerencia_code"],
+            area_code=spec["area_code"],
+            status=spec["status"],
+            work_center=spec["work_center"],
+            hire_date=spec["hire_date"],
+        )
+        if spec["area_code"] not in area_map:
+            raise ValueError(f"Área desconocida en organigrama: {spec['area_code']}")
+        if spec["manager_code"]:
+            employee.manager = employee_map[spec["manager_code"]]
+        db.add(employee)
+        employee_map[spec["code"]] = employee
+    db.flush()
+    return len(specs)
+
+
+def ensure_org_reference_data(db: Session) -> None:
+    """Migra datos existentes a la organización MINERA ANDES 360 de forma idempotente.
+
+    - Renombra empresa/unidad de demostración si aún conservan los nombres anteriores.
+    - Inserta las 11 gerencias y asigna `Area.gerencia_code` cuando falte.
+    - Carga el organigrama sintético (164 colaboradores) solo si `employees` está vacío.
+    """
+    changed = False
+
+    company = db.scalar(select(Company).where(Company.code == "EMP-DEMO"))
+    if company and company.name != "MINERA ANDES 360 S.A.C. (sintética)":
+        company.name = "MINERA ANDES 360 S.A.C. (sintética)"
+        company.legal_name = "MINERA ANDES 360 S.A.C. — entidad ficticia de demostración"
+        company.description = "Empresa minera sintética de demostración del producto MINING 360."
+        changed = True
+    unit = db.scalar(
+        select(MiningUnit).where(MiningUnit.code.in_({"UMA-CERRO-ANDINO", "UMA-ANDES-360"}))
+    )
+    if unit and (
+        unit.code != "UMA-ANDES-360" or unit.name != "Unidad Minera Andes 360 (sintética)"
+    ):
+        unit.code = "UMA-ANDES-360"
+        unit.name = "Unidad Minera Andes 360 (sintética)"
+        unit.description = (
+            "Unidad de cobre porfídico a tajo abierto con planta concentradora de "
+            "50 000 t/d de referencia. Datos y ubicación ficticios."
+        )
+        changed = True
+
+    existing_gerencias = set(db.scalars(select(Gerencia.code)).all())
+    for idx, spec in enumerate(GERENCIAS, start=1):
+        if spec["code"] not in existing_gerencias:
+            db.add(
+                Gerencia(
+                    code=spec["code"],
+                    name=spec["name"],
+                    short_name=spec["short_name"],
+                    description=spec["description"],
+                    mission=spec["mission"],
+                    sort_order=idx,
+                )
+            )
+            changed = True
+    if changed:
+        db.flush()
+
+    areas = db.scalars(select(Area)).all()
+    for area in areas:
+        expected = gerencia_for_area(area.domain_code, area.code)
+        if area.gerencia_code != expected:
+            area.gerencia_code = expected
+            changed = True
+    if areas and db.scalar(select(func.count()).select_from(Employee)) == 0:
+        _seed_employees(db, {area.code: area for area in areas})
+        changed = True
+    if changed:
+        db.commit()
+        logger.info("Datos de organización MINERA ANDES 360 sincronizados.")
+
+
 def seed_all(db: Session) -> bool:
     """Carga la semilla si la base está vacía. Devuelve True si insertó datos."""
     existing = db.scalar(select(func.count()).select_from(Company))
     if existing:
-        logger.info("Semilla omitida: la base ya contiene información.")
+        ensure_org_reference_data(db)
+        logger.info("Semilla base omitida: la base ya contiene información.")
         return False
 
     settings = get_settings()
@@ -115,7 +212,7 @@ def seed_all(db: Session) -> bool:
         institution="MINING 360 — entorno de demostración",
         url=None,
         license="Uso demostrativo interno",
-        access_notes="Datos construidos manualmente para la unidad minera sintética Cerro Andino. No corresponden a ninguna empresa ni operación real.",
+        access_notes="Datos construidos manualmente para MINERA ANDES 360 (unidad minera sintética de demostración). No corresponden a ninguna empresa ni operación real.",
         is_official=False,
         connector_status="internal_seed",
         last_verified_at=downloaded,
@@ -171,16 +268,16 @@ def seed_all(db: Session) -> bool:
     db.flush()
 
     company = Company(
-        code="EMP-DEMO", name="Compañía Minera Demo S.A.C. (sintética)",
-        legal_name="Compañía Minera Demo S.A.C. — entidad ficticia de demostración",
-        description="Empresa minera sintética para demostración del producto MINING 360.",
+        code="EMP-DEMO", name="MINERA ANDES 360 S.A.C. (sintética)",
+        legal_name="MINERA ANDES 360 S.A.C. — entidad ficticia de demostración",
+        description="Empresa minera sintética de demostración del producto MINING 360.",
     )
     db.add(company)
     db.flush()
     unit = MiningUnit(
-        code="UMA-CERRO-ANDINO", company_id=company.id,
-        name="Unidad Minera Cerro Andino (sintética)",
-        description="Unidad de cobre porfídico a tajo abierto con planta concentradora. Datos y ubicación ficticios.",
+        code="UMA-ANDES-360", company_id=company.id,
+        name="Unidad Minera Andes 360 (sintética)",
+        description="Unidad de cobre porfídico a tajo abierto con planta concentradora de 50 000 t/d de referencia. Datos y ubicación ficticios.",
         mining_method="open_pit", primary_commodity="cobre",
         secondary_commodities=["molibdeno"], country="Perú", region="Región de demostración",
         status="operacion_demo",
@@ -188,10 +285,27 @@ def seed_all(db: Session) -> bool:
     db.add(unit)
     db.flush()
 
+    # --- Gerencias (11) y organigrama sintético ---
+    gerencia_map: dict[str, Gerencia] = {}
+    for idx, spec in enumerate(GERENCIAS, start=1):
+        gerencia = Gerencia(
+            code=spec["code"],
+            name=spec["name"],
+            short_name=spec["short_name"],
+            description=spec["description"],
+            mission=spec["mission"],
+            sort_order=idx,
+        )
+        db.add(gerencia)
+        gerencia_map[spec["code"]] = gerencia
+    db.flush()
+
     area_map: dict[str, Area] = {}
     for idx, (code, name, domain, parent_code, owner, desc) in enumerate(AREAS, start=1):
         area = Area(
-            code=code, name=name, domain_code=domain, description=desc,
+            code=code, name=name, domain_code=domain,
+            gerencia_code=gerencia_for_area(domain, code),
+            description=desc,
             owner_role=_area_owner(domain_map, name, owner), sort_order=idx,
         )
         if parent_code:
@@ -199,6 +313,8 @@ def seed_all(db: Session) -> bool:
         db.add(area)
         db.flush()
         area_map[code] = area
+
+    _seed_employees(db, area_map)
 
     # --- Gemelo digital: capas e instalaciones ---
     layer_map: dict[str, Layer] = {}

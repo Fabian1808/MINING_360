@@ -10,6 +10,7 @@ import {
   LogOut,
   Map,
   Menu,
+  Network,
   Mountain,
   ShieldCheck,
   UserRound,
@@ -31,6 +32,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { to: '/', label: 'Centro de Control', short: 'Ejecutivo', icon: Gauge, end: true, permission: PERMISSIONS.executiveRead },
   { to: '/areas', label: 'Inventario de Áreas', short: 'Áreas', icon: Map, end: false, permission: PERMISSIONS.areasRead },
+  { to: '/organization', label: 'Organigrama', short: 'Personal', icon: Network, end: false, permission: PERMISSIONS.organizationRead },
   { to: '/digital-twin', label: 'Gemelo Digital 3D', short: 'Mina 3D', icon: Mountain, end: false, permission: PERMISSIONS.digitalTwinRead },
   { to: '/processes', label: 'Cadena de Valor', short: 'Procesos', icon: Workflow, end: false, permission: PERMISSIONS.processesRead },
   { to: '/scenarios', label: 'Escenarios Simulados', short: 'Escenarios', icon: FlaskConical, end: false, permission: PERMISSIONS.scenariosRead },
@@ -119,7 +121,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             Modo demostración
           </p>
           <p className="text-xs leading-relaxed text-ink-300">
-            Unidad Minera Cerro Andino es una entidad <strong className="text-ink-100">sintética</strong>. Los indicadores
+            MINERA ANDES 360 es una entidad <strong className="text-ink-100">sintética</strong>. Los indicadores
             son trazables y no representan a una operación real.
           </p>
         </div>
@@ -237,7 +239,7 @@ export function AppLayout() {
         </main>
 
         <footer className="border-t border-ink-700 px-4 py-3 text-[0.68rem] text-ink-400 md:px-6">
-          MINING 360 v0.1.0 · Enterprise Mining Intelligence &amp; Digital Twin Platform · Datos sintéticos de demostración
+          MINING 360 v0.2.0 · Enterprise Mining Intelligence &amp; Digital Twin Platform · Datos sintéticos de demostración
           trazables · Sin datos = «Sin datos»
         </footer>
       </div>

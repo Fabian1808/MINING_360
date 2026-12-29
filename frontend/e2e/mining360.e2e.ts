@@ -7,7 +7,7 @@ async function loginViaUi(page: Page, credentials = ADMIN) {
   await page.getByLabel(/Correo corporativo/i).fill(credentials.email);
   await page.getByLabel(/^Contraseña$/i).fill(credentials.password);
   await page.getByRole('button', { name: /Ingresar a MINING 360/i }).click();
-  await expect(page.getByRole('heading', { name: 'Unidad Minera Cerro Andino (sintética)' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Unidad Minera Andes 360 (sintética)' })).toBeVisible();
 }
 
 test.describe('MINING 360 · flujos principales', () => {
@@ -61,7 +61,7 @@ test.describe('MINING 360 · flujos principales', () => {
     test.setTimeout(120_000);
     await loginViaUi(page);
     await page.getByRole('link', { name: 'Gemelo Digital 3D' }).click();
-    await expect(page.getByRole('heading', { name: 'Unidad Minera Cerro Andino (sintética)' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Unidad Minera Andes 360 (sintética)' })).toBeVisible();
     await expect(page.getByText(/\/ 17 instalaciones visibles/)).toContainText('17 / 17');
     await expect(page.locator('canvas').first()).toBeVisible();
 
@@ -168,11 +168,39 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByText(/auth\.login/i).first()).toBeVisible();
   });
 
+  test('organigrama sintético: 11 gerencias, búsqueda, ficha y enlace desde búsqueda global', async ({ page }) => {
+    await loginViaUi(page);
+    await page.getByRole('link', { name: 'Organigrama' }).click();
+    await expect(page.getByRole('heading', { name: 'Organigrama' })).toBeVisible();
+    await expect(page.getByText('Datos sintéticos de demostración').first()).toBeVisible();
+    await expect(page.getByText('11 gerencias · 164 colaboradores')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Gerencia de Operaciones/ })).toBeVisible();
+
+    await page.getByLabel('Buscar colaborador').fill('Gerente General');
+    await expect(page.getByText('Mostrando 1 de 164 colaboradores')).toBeVisible();
+    await page.getByRole('button', { name: /Carlos Rojas Rodríguez/ }).first().click();
+    await expect(page.getByText('Sin jefe directo · máxima autoridad de su gerencia.')).toBeVisible();
+    await expect(page.getByText('Subordinados directos (6)')).toBeVisible();
+    await page.getByLabel('Buscar colaborador').fill('');
+    await page.getByRole('button', { name: /Gerencia General/ }).first().click();
+    await expect(page.getByText(/Gerencia General \(GER-GG\)/)).toBeVisible();
+
+    await page.goto('/organization?employee=EMP-0001');
+    await expect(page.getByRole('heading', { name: 'Carlos Rojas Rodríguez' })).toBeVisible();
+
+    await page.goto('/');
+    const search = page.getByLabel('Búsqueda global');
+    await search.fill('EMP-0001');
+    await expect(page.getByRole('button', { name: /Colaborador/ }).first()).toBeVisible();
+    await page.getByRole('button', { name: /Colaborador/ }).first().click();
+    await expect(page).toHaveURL(/\/organization\?employee=EMP-0001$/);
+  });
+
   test('ruta desconocida muestra 404 dentro del layout', async ({ page }) => {
     await loginViaUi(page);
     await page.goto('/ruta-inexistente');
     await expect(page.getByRole('heading', { name: 'Sección no encontrada' })).toBeVisible();
     await page.getByRole('link', { name: /Ir al Centro de Control/i }).click();
-    await expect(page.getByRole('heading', { name: 'Unidad Minera Cerro Andino (sintética)' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Unidad Minera Andes 360 (sintética)' })).toBeVisible();
   });
 });

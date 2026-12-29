@@ -18,7 +18,7 @@ def test_overview_identifies_synthetic_demo_data(client: TestClient, auth_header
     assert "no representan a ninguna empresa" in banner["message"]
     assert body["as_of"] == "2026-12-27"
     unit = body["unit"]
-    assert unit["code"] == "UMA-CERRO-ANDINO"
+    assert unit["code"] == "UMA-ANDES-360"
     assert "SINTÉTICA" in unit["name"].upper()
     assert unit["commodity"] == "cobre"
     assert unit["mining_method"] == "open_pit"

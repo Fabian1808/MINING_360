@@ -54,3 +54,22 @@ def test_search_returns_empty_results_for_unknown_term(client: TestClient, auth_
 def test_search_validates_minimum_length(client: TestClient, auth_headers: dict[str, str]):
     assert client.get(f"{API}/search", params={"q": "a"}, headers=auth_headers).status_code == 422
     assert client.get(f"{API}/search", headers=auth_headers).status_code == 422
+
+
+def test_search_finds_employees_and_process_stages(client: TestClient, auth_headers: dict[str, str]):
+    employee = client.get(f"{API}/search", params={"q": "EMP-0001"}, headers=auth_headers).json()
+    found = next(result for result in employee["results"] if result["type"] == "employee")
+    assert found["code"] == "EMP-0001"
+    assert found["href"] == "/organization?employee=EMP-0001"
+
+    by_position = client.get(
+        f"{API}/search", params={"q": "Gerente General"}, headers=auth_headers
+    ).json()
+    assert any(
+        result["type"] == "employee" and result["code"] == "EMP-0001"
+        for result in by_position["results"]
+    )
+
+    process = client.get(f"{API}/search", params={"q": "Molienda"}, headers=auth_headers).json()
+    stage = next(result for result in process["results"] if result["type"] == "process")
+    assert stage["href"].startswith("/processes?stage=")

@@ -111,6 +111,12 @@ export function statusLabel(status: KpiStatus, fallback?: string): string {
   return fallback ?? STATUS_META[status].label;
 }
 
+export const EMPLOYEE_STATUS_META: Record<string, { label: string; bg: string; border: string; text: string }> = {
+  activo: { label: 'Activo', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', text: 'text-emerald-400' },
+  licencia: { label: 'En licencia', bg: 'bg-amber-500/10', border: 'border-amber-500/30', text: 'text-amber-400' },
+  cesado: { label: 'Cesado', bg: 'bg-ink-700/50', border: 'border-ink-600', text: 'text-ink-300' },
+};
+
 export function severityRank(status: KpiStatus): number {
   return { critico: 0, alerta: 1, sin_datos: 2, en_plan: 3 }[status];
 }

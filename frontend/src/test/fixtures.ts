@@ -83,8 +83,8 @@ export const criticalKpi = makeKpi({
 export const overviewFixture: ExecutiveOverview = {
   as_of: '2026-12-27',
   unit: {
-    code: 'UMA-CERRO-ANDINO',
-    name: 'Unidad Minera Cerro Andino (sintética)',
+    code: 'UMA-ANDES-360',
+    name: 'Unidad Minera Andes 360 (sintética)',
     commodity: 'cobre',
     mining_method: 'open_pit',
     country: 'Perú',
@@ -272,9 +272,9 @@ export const campInstallation: InstallationSummary = {
 
 export const sceneFixture: SceneResponse = {
   scene_code: 'DEMO-CU-OPENPIT',
-  scene_name: 'Unidad Minera Cerro Andino (sintética)',
-  unit_code: 'UMA-CERRO-ANDINO',
-  unit_name: 'Unidad Minera Cerro Andino (sintética)',
+  scene_name: 'Unidad Minera Andes 360 (sintética)',
+  unit_code: 'UMA-ANDES-360',
+  unit_name: 'Unidad Minera Andes 360 (sintética)',
   commodity: 'cobre',
   mining_method: 'open_pit',
   as_of: '2026-12-27',
@@ -376,7 +376,7 @@ export const stageRes: StageRead = {
 
 export const valueChainFixture: ValueChainResponse = {
   as_of: '2026-12-27',
-  unit_name: 'Unidad Minera Cerro Andino (sintética)',
+  unit_name: 'Unidad Minera Andes 360 (sintética)',
   commodity: 'cobre',
   mining_method: 'open_pit',
   banner: 'Cadena de valor adaptada a cobre porfídico, tajo abierto y planta concentradora.',

@@ -17,6 +17,9 @@ const AreasPage = lazy(() =>
 const AreaDetailPage = lazy(() =>
   import('./pages/AreaDetailPage').then((module) => ({ default: module.AreaDetailPage })),
 );
+const OrganizationPage = lazy(() =>
+  import('./pages/OrganizationPage').then((module) => ({ default: module.OrganizationPage })),
+);
 const DigitalTwinPage = lazy(() =>
   import('./pages/DigitalTwinPage').then((module) => ({ default: module.DigitalTwinPage })),
 );
@@ -80,6 +83,7 @@ export function App() {
               <Route index element={page(PERMISSIONS.executiveRead, <ExecutivePage />)} />
               <Route path="areas" element={page(PERMISSIONS.areasRead, <AreasPage />)} />
               <Route path="areas/:code" element={page(PERMISSIONS.areasRead, <AreaDetailPage />)} />
+              <Route path="organization" element={page(PERMISSIONS.organizationRead, <OrganizationPage />)} />
               <Route path="digital-twin" element={page(PERMISSIONS.digitalTwinRead, <DigitalTwinPage />)} />
               <Route path="processes" element={page(PERMISSIONS.processesRead, <ProcessesPage />)} />
               <Route path="scenarios" element={page(PERMISSIONS.scenariosRead, <ScenariosPage />)} />

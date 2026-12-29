@@ -13,8 +13,10 @@
 | Esquema | Tabla | Filas | Propósito |
 | --- | --- | ---: | --- |
 | `organization` | `companies` | 1 | Empresa tenedora sintética |
-| `organization` | `mining_units` | 1 | Unidad minera Cerro Andino |
+| `organization` | `mining_units` | 1 | Unidad minera Andes 360 (sintética) |
 | `organization` | `domains` | 13 | Dominios de negocio |
+| `organization` | `gerencias` | 11 | Gerencias de primer nivel (organigrama y filtro por ámbito) |
+| `organization` | `employees` | 164 | Colaboradores sintéticos con jefatura directa |
 | `organization` | `areas` | 185 | Árbol jerárquico de áreas |
 | `analytics` | `kpi_definitions` | 35 | 16 KPI ejecutivos + 19 operativos |
 | `analytics` | `kpi_observations` | 33 | Observaciones con valor para el corte |
@@ -42,6 +44,9 @@
 erDiagram
     COMPANIES ||--o{ MINING_UNITS : posee
     DOMAINS ||--o{ AREAS : agrupa
+    GERENCIAS ||--o{ AREAS : agrupa
+    GERENCIAS ||--o{ EMPLOYEES : adscribe
+    EMPLOYEES ||--o{ EMPLOYEES : jefatura
     AREAS ||--o{ AREAS : subareas
     DOMAINS ||--o{ KPI_DEFINITIONS : define
     KPI_DEFINITIONS ||--o{ KPI_OBSERVATIONS : observa
@@ -79,7 +84,9 @@ erDiagram
 - **`Domain`**: `code` como PK textual (`corporate`, `geology`, `mining_ops`, `processing`, `maintenance`, `supply_chain`, `contracts_projects`, `finance`, `hse`, `hr_services`, `technology`, `commercial`, `legal`), nombre, descripción, orden.
 - **`Company`**: empresa; relación 1:N con unidades.
 - **`MiningUnit`**: código único, método (`open_pit`/`underground`), commodity principal y secundarios (array), país, región, estado, `boundary` POLYGON SRID 4326.
-- **`Area`**: código único, nombre, `domain_code` FK, `parent_id` autorreferente (jerarquía), descripción, `owner_role`, orden. El árbol se arma en `org_service`.
+- **`Gerencia`**: 11 gerencias (`GER-GG`, `GER-OPS`, `GER-MNT`, `GER-LOG`, `GER-FIN`, `GER-RRHH`, `GER-SSO`, `GER-MA`, `GER-TI`, `GER-PRY`, `GER-COM`), con nombre, nombre corto, descripción, misión y orden.
+- **`Area`**: código único, nombre, `domain_code` FK, `gerencia_code` FK explícita, `parent_id` autorreferente (jerarquía), descripción, `owner_role`, orden. El dominio `hse` se divide en `HSE-*` → Seguridad y Salud y `AMB-*` → Medio Ambiente. El árbol se arma en `org_service`.
+- **`Employee`**: `code` estable `EMP-####` único, nombre, cargo, correo sintético único (`@mineraandes360.demo`), gerencia, área, `manager_id` autorreferente, estado (`activo`/`licencia`/`cesado`), centro de trabajo y fecha de ingreso. La semilla genera 164 colaboradores determinísticos en 3 niveles.
 
 ### Analítica (`app/models/analytics.py`)
 
@@ -160,5 +167,6 @@ En Fase 1 las 6 fuentes oficiales tienen `connector_status=registered` y 0 datas
 - `0002_scenarios_approvals` añade `scenarios`, `scenario_kpis` y `change_requests`.
 - `0003_etl_dataset_records` añade `governance.dataset_records` con FK a `governance.datasets`.
 - `0004_user_password_changed_at` añade `iam.users.password_changed_at` (nullable) para invalidar sesiones tras un cambio o restablecimiento de contraseña.
+- `0005_org_gerencias_employees` añade `organization.gerencias`, `organization.areas.gerencia_code` y `organization.employees`, y renombra la identidad demo a MINERA ANDES 360 / Unidad Minera Andes 360.
 - `migrations/env.py` toma `get_settings().database_url`; por eso `DATABASE_URL` debe configurarse antes de importar la app en pruebas y contenedores.
 - Comandos: `alembic upgrade head`, `alembic downgrade -1`, `alembic current`.

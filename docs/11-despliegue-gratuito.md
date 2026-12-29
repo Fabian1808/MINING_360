@@ -17,7 +17,7 @@ Render Web Service (Docker, plan Free)
         └── /livez                           → sonda de vida SIN consultar la base
   │
   └── PostgreSQL 16/17 + PostGIS (Neon Free, conexión TLS)
-        esquemas iam, audit, governance, … + 4 migraciones Alembic + semilla idempotente
+        esquemas iam, audit, governance, organization, … + 5 migraciones Alembic + semilla idempotente
 ```
 
 | Pieza | Servicio y plan | Coste | Límites relevantes |

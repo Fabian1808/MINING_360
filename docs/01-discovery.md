@@ -16,7 +16,7 @@ La Fase 1 entrega una primera iteración funcional de extremo a extremo con dato
 
 1. Autenticación con JWT y cuatro roles demo.
 2. Centro de Control Ejecutivo con 16 KPI, alertas, presupuesto, proyectos, materiales críticos y contratos por vencer.
-3. Inventario jerárquico de 13 dominios y 185 áreas, con detalle trazable por área.
+3. Inventario jerárquico de 13 dominios y 185 áreas, con detalle trazable por área; organigrama de 11 gerencias y 164 colaboradores sintéticos.
 4. Gemelo digital 3D interactivo de la unidad minera con 17 instalaciones y 12 capas.
 5. Cadena de valor de 14 etapas, 39 flujos entre etapas y 8 flujos transversales.
 6. Gobierno de datos: catálogo de fuentes, datasets, clasificación y notas de calidad.
@@ -27,8 +27,8 @@ La Fase 1 entrega una primera iteración funcional de extremo a extremo con dato
 
 | Atributo | Valor |
 | --- | --- |
-| Nombre | Unidad Minera Cerro Andino (sintética) |
-| Código | `UMA-CERRO-ANDINO` |
+| Nombre | Unidad Minera Andes 360 (sintética) |
+| Código | `UMA-ANDES-360` |
 | Producto | Cobre (`cobre`) |
 | Método | Tajo abierto (`open_pit`) + planta concentradora |
 | País / región | Perú / Región de demostración |

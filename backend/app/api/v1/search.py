@@ -9,9 +9,11 @@ from app.models import (
     Area,
     Asset,
     Contract,
+    Employee,
     Installation,
     KpiDefinition,
     KpiObservation,
+    ProcessStage,
     Project,
     User,
 )
@@ -139,4 +141,46 @@ def search(
             )
         )
 
-    return SearchResponse(query=term, results=results[:24])
+
+    employees = db.scalars(
+        select(Employee)
+        .where(
+            or_(
+                Employee.code.ilike(pattern),
+                Employee.full_name.ilike(pattern),
+                Employee.position.ilike(pattern),
+                Employee.email.ilike(pattern),
+            )
+        )
+        .order_by(Employee.code)
+        .limit(5)
+    ).all()
+    for employee in employees:
+        results.append(
+            SearchResult(
+                type="employee",
+                code=employee.code,
+                title=employee.full_name,
+                subtitle=f"Colaborador · {employee.position}",
+                href=f"/organization?employee={employee.code}",
+            )
+        )
+
+    stages = db.scalars(
+        select(ProcessStage)
+        .where(or_(ProcessStage.code.ilike(pattern), ProcessStage.name.ilike(pattern)))
+        .order_by(ProcessStage.sequence)
+        .limit(5)
+    ).all()
+    for stage in stages:
+        results.append(
+            SearchResult(
+                type="process",
+                code=stage.code,
+                title=stage.name,
+                subtitle=f"Proceso · Etapa {stage.sequence:02d} de la cadena de valor",
+                href=f"/processes?stage={stage.code}",
+            )
+        )
+
+    return SearchResponse(query=term, results=results[:30])

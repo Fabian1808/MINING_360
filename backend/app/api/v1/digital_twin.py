@@ -46,7 +46,7 @@ router = APIRouter(prefix="/digital-twin", tags=["Digital Mine 3D"])
 SCENE_CODE = "DEMO-CU-OPENPIT"
 SCENE_BANNER = (
     "Escena 3D de referencia de una mina de cobre a tajo abierto con planta concentradora. "
-    "Unidad Minera Cerro Andino es una entidad sintética de demostración."
+    "Unidad Minera Andes 360 es una entidad sintética de demostración."
 )
 
 

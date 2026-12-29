@@ -1,6 +1,6 @@
 """Configuración de la escena 3D de referencia: mina de cobre a tajo abierto con planta concentradora.
 
-Unidad Minera Cerro Andino es una unidad SINTÉTICA de demostración. Las coordenadas locales
+Unidad Minera Andes 360 es una unidad SINTÉTICA de demostración. Las coordenadas locales
 (x, y, z) se usan en la escena Three.js y se proyectan a geometrías PostGIS sintéticas.
 """
 
@@ -23,7 +23,7 @@ LAYERS: list[tuple[str, str, str, str, str, int]] = [
 # (code, name, type, area_code, model_key, x, y, z, rot_y, scale, layers, description)
 INSTALLATIONS: list[tuple[str, str, str, str, str, float, float, float, float, float, list[str], str]] = [
     (
-        "INST-TAJO-01", "Tajo Abierto Cerro Andino", "tajo", "MIN-TA", "open_pit",
+        "INST-TAJO-01", "Tajo Abierto Andes 360", "tajo", "MIN-TA", "open_pit",
         -55.0, 0.0, -18.0, 0.0, 1.0,
         ["produccion", "seguridad", "costos", "riesgos"],
         "Tajo de cobre porfídico con 6 bancos operativos de 12 m y rampa principal en espiral. Opera con perforación, voladura, carguío y acarreo.",

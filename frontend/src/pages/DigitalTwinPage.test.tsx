@@ -70,7 +70,7 @@ describe('DigitalTwinPage', () => {
 
   it('muestra escena, capas físicas e insight, instalaciones y contador', () => {
     setup();
-    expect(screen.getByRole('heading', { name: 'Unidad Minera Cerro Andino (sintética)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Unidad Minera Andes 360 (sintética)' })).toBeInTheDocument();
     expect(screen.getByTestId('mine-scene')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Infraestructura/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /Riesgos/ })).toHaveAttribute('aria-pressed', 'false');

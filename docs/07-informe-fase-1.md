@@ -1,7 +1,7 @@
 # 07 · Informe de Fase 1
 
 **Proyecto:** MINING 360 — Enterprise Mining Intelligence & Digital Twin Platform
-**Unidad de demostración:** Unidad Minera Cerro Andino (sintética), cobre porfídico, tajo abierto + planta concentradora
+**Unidad de demostración:** Unidad Minera Andes 360 (sintética), cobre porfídico, tajo abierto + planta concentradora
 **Fecha de corte de datos:** 2026-12-27 (`DEMO_AS_OF`)
 **Estado:** primera iteración funcional completa y verificada
 
