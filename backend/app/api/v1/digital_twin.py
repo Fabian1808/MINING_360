@@ -132,7 +132,7 @@ def _resolve_responsible(area, area_by_id, employees, report_counts, by_id):
         members = [
             employee
             for employee in employees
-            if employee.area_id == candidate.id and employee.status == "activo"
+            if employee.area_code == candidate.code and employee.status == "activo"
         ]
         if not members:
             continue

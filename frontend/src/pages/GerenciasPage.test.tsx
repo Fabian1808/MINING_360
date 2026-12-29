@@ -69,7 +69,7 @@ describe('GerenciasPage', () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'Gerencias' })).toBeInTheDocument();
-    expect(screen.getByText('Datos sintéticos de demostración')).toBeInTheDocument();
+    expect(screen.getByText('Dato sintético de demostración')).toBeInTheDocument();
     expect(screen.getByText('2 gerencias')).toBeInTheDocument();
     expect(screen.getByText('1 desviación moderada')).toBeInTheDocument();
     expect(screen.getByText('1 desviación crítica')).toBeInTheDocument();

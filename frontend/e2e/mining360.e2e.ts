@@ -353,7 +353,7 @@ test.describe('MINING 360 · flujos principales', () => {
     await page.getByTestId('gerencia-card-GER-OPS').click();
     await expect(page).toHaveURL(/\/gerencias\/GER-OPS$/);
     await expect(page.getByRole('heading', { name: 'Gerencia de Operaciones', level: 1 })).toBeVisible();
-    await expect(page.getByText('Datos sintéticos de demostración').first()).toBeVisible();
+    await expect(page.getByText('Dato sintético de demostración').first()).toBeVisible();
     await expect(page.getByText('Misión de la gerencia')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Producción procesada mensual' })).toBeVisible();
     await expect(page.getByText('Cadena operativa mensual')).toBeVisible();

@@ -148,7 +148,7 @@ describe('GerenciaPage', () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'Gerencia de Operaciones', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Datos sintéticos de demostración')).toBeInTheDocument();
+    expect(screen.getByText('Dato sintético de demostración')).toBeInTheDocument();
     expect(screen.getByText('Misión de la gerencia')).toBeInTheDocument();
     expect(screen.getByText('Carlos Demo')).toBeInTheDocument();
     expect(screen.getByText('Gerente de Operaciones')).toBeInTheDocument();
