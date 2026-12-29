@@ -9,6 +9,7 @@ import {
   Cpu,
   Database,
   Factory,
+  FileSpreadsheet,
   Handshake,
   Landmark,
   Leaf,
@@ -51,6 +52,7 @@ const NAV_ITEMS: Array<{
   { to: '/processes', label: 'Cadena de Valor', short: 'Procesos', icon: Workflow, end: false, permission: PERMISSIONS.processesRead },
   { to: '/scenarios', label: 'Escenarios Simulados', short: 'Escenarios', icon: FlaskConical, end: false, permission: PERMISSIONS.scenariosRead },
   { to: '/management', label: 'Gestión Operativa', short: 'Gestión', icon: ClipboardCheck, end: false, permission: PERMISSIONS.managementRead },
+  { to: '/data-center', label: 'Centro de Datos', short: 'Datos', icon: FileSpreadsheet, end: false, permission: PERMISSIONS.governanceRead },
   { to: '/governance', label: 'Gobierno de Datos', short: 'Gobernanza', icon: Database, end: false, permission: PERMISSIONS.governanceRead },
   { to: '/users', label: 'Usuarios', short: 'Usuarios', icon: UserRound, end: false, permission: PERMISSIONS.usersManage },
 ];

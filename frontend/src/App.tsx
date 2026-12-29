@@ -38,6 +38,9 @@ const ProcessesPage = lazy(() =>
 const GovernancePage = lazy(() =>
   import('./pages/GovernancePage').then((module) => ({ default: module.GovernancePage })),
 );
+const DataCenterPage = lazy(() =>
+  import('./pages/DataCenterPage').then((module) => ({ default: module.DataCenterPage })),
+);
 const ScenariosPage = lazy(() =>
   import('./pages/ScenariosPage').then((module) => ({ default: module.ScenariosPage })),
 );
@@ -100,6 +103,7 @@ export function App() {
               <Route path="processes" element={page(PERMISSIONS.processesRead, <ProcessesPage />)} />
               <Route path="scenarios" element={page(PERMISSIONS.scenariosRead, <ScenariosPage />)} />
               <Route path="management" element={page(PERMISSIONS.managementRead, <ManagementPage />)} />
+              <Route path="data-center" element={page(PERMISSIONS.governanceRead, <DataCenterPage />)} />
               <Route path="governance" element={page(PERMISSIONS.governanceRead, <GovernancePage />)} />
               <Route path="users" element={page(PERMISSIONS.usersManage, <UsersPage />)} />
               <Route path="account" element={<AccountPage />} />

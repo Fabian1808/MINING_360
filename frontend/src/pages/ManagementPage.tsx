@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Check, ClipboardCheck, Database, FileSpreadsheet, History, X } from 'lucide-react';
+import { ArrowRight, Check, ClipboardCheck, Database, FileSpreadsheet, History, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { can, PERMISSIONS } from '../auth/permissions';
 import { ErrorState, LoadingState, Panel } from '../components/ui';
@@ -76,6 +77,7 @@ export function ManagementPage() {
   const canPropose = can(user, PERMISSIONS.managementPropose);
   const canApprove = can(user, PERMISSIONS.managementApprove);
   const canEtl = can(user, PERMISSIONS.etlManage);
+  const canGovernance = can(user, PERMISSIONS.governanceRead);
   const canAudit = can(user, PERMISSIONS.auditRead);
 
   const [tab, setTab] = useState<'approvals' | 'etl' | 'audit'>('approvals');
@@ -383,7 +385,20 @@ export function ManagementPage() {
         <Panel
           title="Conectores ETL públicos"
           subtitle="Valida calidad de esquema antes de registrar en el catálogo"
-          actions={<Database className="h-4 w-4 text-brand" aria-hidden />}
+          actions={
+            <div className="flex items-center gap-2">
+              {canGovernance && (
+                <Link
+                  to="/data-center"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-brand-bright hover:underline"
+                >
+                  Abrir Centro de Datos
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              )}
+              <Database className="h-4 w-4 text-brand" aria-hidden />
+            </div>
+          }
         >
           <div className="space-y-3 p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

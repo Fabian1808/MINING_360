@@ -58,11 +58,16 @@ app/
 | GET | `/api/v1/digital-twin/installations/{code}` | `digital_twin:read` | Ficha de instalación |
 | GET | `/api/v1/processes/value-chain` | `processes:read` | Etapas, flujos y transversales |
 | GET | `/api/v1/governance/overview` | `governance:read` | Fuentes, datasets y notas de política |
+| GET | `/api/v1/etl/overview` | `governance:read` | Resumen de calidad e historial de importaciones |
+| GET | `/api/v1/etl/import-jobs` | `governance:read` | Historial de importaciones con trazabilidad |
+| GET | `/api/v1/etl/adapters` | `governance:read` | Adaptadores stub documentados (Graph, SAP, GIS, CAD/BIM) |
+| POST | `/api/v1/etl/validate` | `etl:manage` | Valida CSV/JSON/XLSX y devuelve reporte de calidad |
+| POST | `/api/v1/etl/ingest` | `etl:manage` | Valida, persiste dataset/filas y crea `ImportJob` |
 | GET | `/api/v1/search?q=` | `search:read` | Búsqueda global (mínimo 2 caracteres) |
 | GET | `/api/v1/gerencias` | `gerencias:read` | Listado de los 10 módulos dedicados por gerencia |
 | GET | `/api/v1/gerencias/{code}` | `gerencias:read` | Detalle del módulo de gerencia (KPIs, gráficos, tablas, áreas y datasets) |
 
-La tabla resume las rutas principales; el total es de **35 rutas y 39 operaciones** bajo `/api/v1` (incluye escenarios, gestión/aprobaciones, ETL, auditoría y métricas internas). OpenAPI disponible en `/docs`, `/redoc` y `/openapi.json`.
+La tabla resume las rutas principales; el total es de **38 rutas y 42 operaciones** bajo `/api/v1` (incluye escenarios, gestión/aprobaciones, ETL, auditoría y métricas internas). OpenAPI disponible en `/docs`, `/redoc` y `/openapi.json`.
 
 ### Decisiones técnicas
 
@@ -118,7 +123,7 @@ src/
 ├── components/              # Layout, GlobalSearch, KpiCard, EChart, ui, boundary
 ├── three/                   # MineScene y modelos procedurales
 ├── pages/                   # Login, Executive, Areas, AreaDetail, DigitalTwin,
-│                            # Processes, Governance, Scenarios, Management,
+│                            # Processes, DataCenter, Governance, Scenarios, Management,
 │                            # Users, Account, AccessDenied, NotFound
 ├── test/                    # setup y fixtures
 └── types.ts                 # tipos de contratos API
@@ -139,6 +144,7 @@ src/
 | `/processes` | Cadena de Valor | Acepta `?stage=CODIGO` (`processes:read`); enlaza a 3D, área, gerencia y organigrama |
 | `/scenarios` | Escenarios | Multi-KPI aislado (`scenarios:read`) |
 | `/management` | Gestión | Solicitudes, aprobaciones y conector ETL (`management:read`) |
+| `/data-center` | Centro de Datos | Carga CSV/JSON/XLSX, historial, calidad y adaptadores stub (`governance:read`; carga con `etl:manage`) |
 | `/governance` | Gobierno de Datos | Fuentes, datasets, notas (`governance:read`) |
 | `/users` | Usuarios | Solo `admin` (`users:manage`): alta, rol, activación y reset de contraseña |
 | `/account` | Mi cuenta | Cualquier usuario autenticado: datos de sesión y cambio de contraseña |
@@ -205,7 +211,7 @@ flowchart LR
     A --> T[(mining360_test)]
 ```
 
-- **pytest:** `conftest.py` fija variables de entorno antes de importar la app, recrea `mining360_test`, aplica Alembic y semilla; usa `TestClient`. Cubre auth (incluido bootstrap de admin), usuarios y contraseñas, ejecutivo, áreas, gemelo digital (incluida la integración 360), procesos, gobernanza, escenarios, gestión, ETL, búsqueda, gerencias y despliegue gratuito (`test_free_deploy.py`: URL de Neon y SPA servida por FastAPI).
+- **pytest:** `conftest.py` fija variables de entorno antes de importar la app, recrea `mining360_test`, aplica Alembic y semilla; usa `TestClient`. Cubre auth (incluido bootstrap de admin), usuarios y contraseñas, ejecutivo, áreas, gemelo digital (incluida la integración 360), procesos, gobernanza, escenarios, gestión, ETL (incluido Centro de Datos), búsqueda, gerencias y despliegue gratuito (`test_free_deploy.py`: URL de Neon y SPA servida por FastAPI).
 - **Vitest:** `jsdom`, fixtures tipados (`src/test/fixtures.ts`), mocks de `useApi`, `EChart` y escena 3D. Cubre formato, API, KPI, login, ejecutivo, áreas, organigrama (incluido `?gerencia=`), datos operativos, centro de control 360, gerencias, gemelo digital (integrado con responsable, mantenimiento, stock/compras, procesos y fallback WebGL), procesos, gobernanza, gestión, usuarios, mi cuenta y rutas protegidas/404.
 - **Playwright:** flujos reales contra frontend + backend (login, credenciales inválidas, áreas y detalle, gemelo 3D e integración 360, cadena de valor/gobernanza, gerencias, 404). En headless usa SwiftShader para WebGL. Puede apuntar al contenedor nginx con `E2E_BASE_URL`.
 

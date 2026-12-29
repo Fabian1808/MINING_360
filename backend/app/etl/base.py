@@ -42,7 +42,18 @@ class EtlRunReport:
     normalized_rows: list[dict[str, Any]] = field(default_factory=list)
     transformations: str = ""
 
+    def issue_row_counts(self) -> tuple[int, int]:
+        """Devuelve (filas rechazadas, filas duplicadas) a partir de las incidencias."""
+        error_rows = {issue.row for issue in self.issues if issue.severity == "error" and issue.row > 0}
+        duplicate_rows = {
+            issue.row
+            for issue in self.issues
+            if issue.severity == "error" and issue.row > 0 and issue.field == "clave_compuesta"
+        }
+        return len(error_rows - duplicate_rows), len(duplicate_rows)
+
     def to_dict(self, *, include_rows: bool = False) -> dict[str, Any]:
+        rejected_rows, duplicate_rows = self.issue_row_counts()
         payload: dict[str, Any] = {
             "connector_code": self.connector_code,
             "source_code": self.source_code,
@@ -52,6 +63,8 @@ class EtlRunReport:
             "valid_row_count": self.valid_row_count,
             "error_count": self.error_count,
             "warning_count": self.warning_count,
+            "rejected_rows": rejected_rows,
+            "duplicate_rows": duplicate_rows,
             "valid": self.valid,
             "periods": self.periods,
             "commodities": self.commodities,

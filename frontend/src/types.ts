@@ -537,6 +537,110 @@ export interface GovernanceOverview {
   policy_notes: string[];
 }
 
+export type EtlFormat = 'csv' | 'json' | 'xlsx';
+
+export interface EtlIssue {
+  row: number;
+  field: string;
+  severity: 'error' | 'warning' | string;
+  message: string;
+}
+
+export interface EtlReport {
+  connector_code: string;
+  source_code: string;
+  format: EtlFormat;
+  checksum_sha256: string;
+  row_count: number;
+  valid_row_count: number;
+  error_count: number;
+  warning_count: number;
+  rejected_rows: number;
+  duplicate_rows: number;
+  valid: boolean;
+  periods: string[];
+  commodities: string[];
+  issues: EtlIssue[];
+  transformations: string;
+}
+
+export interface EtlConnectorRead {
+  code: string;
+  source_code: string;
+  name: string;
+  description: string;
+  expected_columns: string[];
+  default_classification: string;
+  connector_status: string;
+  last_verified_at: string | null;
+}
+
+export interface IntegrationAdapter {
+  code: string;
+  name: string;
+  category: string;
+  source_system: string;
+  protocol: string;
+  status: 'stub' | string;
+  status_label: string;
+  description: string;
+  capabilities: string[];
+  required_config: string[];
+  notes: string;
+}
+
+export interface IntegrationAdaptersResponse {
+  adapters: IntegrationAdapter[];
+  note: string;
+}
+
+export interface ImportJobRead {
+  code: string;
+  source_system: string;
+  dataset_code: string | null;
+  file_name: string;
+  status: string;
+  rows_total: number;
+  rows_loaded: number;
+  rows_duplicated: number;
+  rows_rejected: number;
+  started_at: string | null;
+  finished_at: string | null;
+  created_by: string;
+  error_summary: string | null;
+  quality_note: string | null;
+}
+
+export interface DataCenterSummary {
+  imports_total: number;
+  rows_total: number;
+  rows_loaded: number;
+  rows_duplicated: number;
+  rows_rejected: number;
+  load_rate_pct: number | null;
+  completed_imports: number;
+  imports_with_issues: number;
+  last_import_at: string | null;
+}
+
+export interface DataCenterOverview {
+  summary: DataCenterSummary;
+  import_jobs: ImportJobRead[];
+}
+
+export interface EtlIngestResponse {
+  dataset_code: string;
+  classification: string;
+  period_covered: string | null;
+  source_code: string;
+  connector_status: string;
+  records_persisted: number;
+  import_job_code: string;
+  file_name: string;
+  format: EtlFormat;
+  report: EtlReport;
+}
+
 export interface SearchResult {
   type: 'area' | 'installation' | 'kpi' | 'asset' | 'project' | 'contract' | 'employee' | 'process';
   code: string;

@@ -50,6 +50,7 @@ const PATH_PERMISSIONS: Array<[prefix: string, permission: Permission]> = [
   ['/processes', PERMISSIONS.processesRead],
   ['/scenarios', PERMISSIONS.scenariosRead],
   ['/management', PERMISSIONS.managementRead],
+  ['/data-center', PERMISSIONS.governanceRead],
   ['/governance', PERMISSIONS.governanceRead],
   ['/users', PERMISSIONS.usersManage],
 ];

@@ -176,6 +176,29 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByText('Registrado · sin conector ETL').first()).toBeVisible();
   });
 
+  test('centro de datos: historial, adaptadores stub y validación de archivo', async ({ page }) => {
+    await loginViaUi(page);
+    await page.getByRole('link', { name: 'Centro de Datos' }).click();
+    await expect(page.getByRole('heading', { name: 'Centro de Datos', level: 1 })).toBeVisible();
+    await expect(page.getByText('IMP-2026-004')).toBeVisible();
+    await expect(page.getByText('compras_sap_export.csv')).toBeVisible();
+    await expect(page.getByText('Microsoft Graph / Entra ID')).toBeVisible();
+    await expect(page.getByText('SAP ERP', { exact: true })).toBeVisible();
+    await expect(page.getByText('Adaptador stub · sin conexión').first()).toBeVisible();
+
+    await page.getByLabel('Archivo de datos').setInputFiles({
+      name: 'minem_e2e.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'periodo,region,producto,volumen_tmf,unidad,fuente_url\n2026-12,Arequipa,cobre,42150.5,TMF,https://www.gob.pe/minem',
+      ),
+    });
+    await expect(page.getByText('Archivo: minem_e2e.csv')).toBeVisible();
+    await page.getByRole('button', { name: 'Validar archivo' }).click();
+    await expect(page.getByText('Estado del archivo: Archivo válido')).toBeVisible();
+    await expect(page.getByText(/Duplicadas: 0/)).toBeVisible();
+  });
+
   test('rol Operaciones aterriza en áreas, sin módulos ejecutivos y con 403 en gobernanza', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel(/Correo corporativo/i).fill('operaciones@mining360.demo');
@@ -186,9 +209,13 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByRole('heading', { name: 'Inventario de Áreas' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Centro de Control' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Gobierno de Datos' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Centro de Datos' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Gerencias' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Gemelo Digital 3D' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Inventario de Áreas' })).toBeVisible();
+
+    await page.goto('/data-center');
+    await expect(page.getByTestId('access-denied')).toBeVisible();
 
     await page.goto('/governance');
     await expect(page.getByTestId('access-denied')).toBeVisible();

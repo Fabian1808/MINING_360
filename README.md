@@ -2,7 +2,7 @@
 
 **Plataforma de inteligencia minera y gemelo digital** para una operación peruana de cobre porfídico a tajo abierto con planta concentradora. Entrega una visión integrada de los flujos **físico, financiero y de información** en tres modos de producto: **Ejecutivo**, **Gemelo Digital** y **Gestión**.
 
-> **Aviso de datos — Fase 6.** La empresa y unidad representadas son **MINERA ANDES 360 S.A.C.** y **«Unidad Minera Andes 360 (sintética)»** (capacidad de referencia 50 000 t/d). Todos los indicadores, presupuestos, proyectos, inventarios y contratos provienen de datasets `synthetic_demo` generados por semilla y etiquetados como **«Dato sintético de demostración»**. No representan a ninguna empresa ni operación real. Los indicadores sin observación se muestran como **«Sin datos»** y nunca se rellenan con ceros, promedios ni estimaciones.
+> **Aviso de datos — Fase 7.** La empresa y unidad representadas son **MINERA ANDES 360 S.A.C.** y **«Unidad Minera Andes 360 (sintética)»** (capacidad de referencia 50 000 t/d). Todos los indicadores, presupuestos, proyectos, inventarios y contratos provienen de datasets `synthetic_demo` generados por semilla y etiquetados como **«Dato sintético de demostración»**. No representan a ninguna empresa ni operación real. Los indicadores sin observación se muestran como **«Sin datos»** y nunca se rellenan con ceros, promedios ni estimaciones. Los adaptadores de integración empresarial (Microsoft Graph/Entra ID, SAP, GIS y CAD/BIM) son contratos documentados en estado **stub**: no ejecutan conexiones reales.
 
 ## Estado actual
 
@@ -14,6 +14,7 @@
 | Autenticación JWT | Access + Refresh cookie `HttpOnly`, rotación/revocación `jti`, rate limiting; cambios de contraseña invalidan sesiones previas |
 | Usuarios y contraseñas | `/users` (solo `admin`, permiso `users:manage`): alta, rol, activar/desactivar, restablecer contraseña; `/account` para el cambio propio |
 | Conectores ETL y Gobernanza | `minem_boletin_v1`, `oefa_monitoreo_v1`, validación SHA-256 y CLI `scripts/validate_etl.py` |
+| Centro de Datos e integraciones | `/data-center`: carga y validación de archivos CSV/JSON/XLSX, historial de importaciones, métricas de calidad, detección de duplicados y catálogo de adaptadores stub (Microsoft Graph/Entra ID, SAP, GIS y CAD/BIM) |
 | Escenarios y Gestión | Multi-KPI aislado (`simulated_scenario` / `DS-SIM-*`), cambios con aprobación y auditoría |
 | Cadena de Valor | 14 etapas, grafo SVG interactivo y flujos físico/financiero/información |
 | Organigrama | 11 gerencias y 164 colaboradores sintéticos con jefaturas, búsqueda y ficha interactiva |
@@ -23,7 +24,7 @@
 | Integración 360 | Ficha 3D enriquecida con responsable por cadena de áreas, titular de gerencia, mantenimiento, stock y compras pendientes y etapas de proceso; enlaces cruzados 3D ↔ Organigrama ↔ Gerencias ↔ Procesos y filtros `?gerencia=` |
 | CI/CD y observabilidad | `.github/workflows/ci.yml` (backend, frontend, docker + imagen gratuita y E2E informativo), `.github/workflows/publish.yml` (GHCR en tags `v*`), `X-Request-ID`, logs JSON y `GET /metrics` Prometheus |
 | Despliegue gratuito (demo pública) | `render.yaml` + `deploy/free/Dockerfile` (imagen todo-en-uno SPA + API) + Neon Postgres/PostGIS gratuito; guía en `docs/11-despliegue-gratuito.md` |
-| Documentación | README y `docs/01` a `docs/17` (auditoría web, despliegue gratuito, organigrama, datos operativos, Centro de Control 360, gemelo 3D jerárquico, módulos por gerencia e integración 360) |
+| Documentación | README y `docs/01` a `docs/18` (auditoría web, despliegue gratuito, organigrama, datos operativos, Centro de Control 360, gemelo 3D jerárquico, módulos por gerencia, integración 360 y Centro de Datos) |
 
 ## Arquitectura en una vista
 
@@ -75,11 +76,22 @@ Todas las rutas de negocio exigen JWT. Desde la Fase 2 existe RBAC por rol en AP
 
 > **Importante en producción:** estas cuentas demo solo se crean si `SEED_DEMO_USERS=1`. Por defecto en `docker-compose.prod.yml` se usa `SEED_DEMO_USERS=0` y el acceso inicial se crea con `ADMIN_EMAIL` / `ADMIN_PASSWORD` (variables obligatorias en `.env.prod`). El formulario de login solo muestra los botones demo si el frontend se compila con `VITE_DEMO_LOGIN=true`.
 
+## Qué incluye la Fase 7
+
+- **Centro de Datos (`/data-center`):** resumen de importaciones, tasa de carga, filas cargadas, duplicadas y rechazadas, última importación, historial completo de `import_jobs`, conectores ETL activos y catálogo de adaptadores de integración.
+- **Carga de archivos CSV, JSON y Excel:** la UI lee `.csv`, `.json` y `.xlsx` (primera hoja convertida a CSV en el backend sin librerías externas), permite elegir conector MINEM/OEFA, clasificación y metadatos del dataset, **valida calidad antes de publicar** e ingesta con confirmación del código de importación.
+- **Calidad y duplicados:** el reporte ETL expone `row_count`, `valid_row_count`, `error_count`, `warning_count`, `rejected_rows`, `duplicate_rows`, checksum SHA-256, periodos, incidencias por fila/campo y transformaciones aplicadas. Los duplicados se detectan por clave compuesta y se omiten sin imputar valores.
+- **Historial trazable:** cada ingesta exitosa crea un `ImportJob` (`IMP-YYYY-NNN`) asociado al dataset, con filas totales/cargadas/duplicadas/rechazadas, responsable, calidad y auditoría `etl.ingest`; los 4 jobs semilla sintéticos se conservan.
+- **API aditiva:** `GET /api/v1/etl/overview`, `GET /api/v1/etl/import-jobs` y `GET /api/v1/etl/adapters` (permiso `governance:read`); `POST /api/v1/etl/validate` y `POST /api/v1/etl/ingest` añaden formato `xlsx` y devuelven `import_job_code`/`file_name`. Sin migraciones nuevas (38 rutas / 42 operaciones).
+- **Adaptadores stub desacoplados:** Microsoft Graph/Entra ID, SAP ERP, GIS (GeoJSON/SHP/GPKG) y CAD/BIM (IFC/DXF/GLB) documentan categoría, protocolo, capacidades, configuración requerida y notas; no realizan llamadas externas ni piden credenciales.
+- **RBAC y enlaces:** `/data-center` exige `governance:read`; la carga requiere `etl:manage` (modo solo lectura para el resto). Enlaces cruzados con Gobierno de Datos y Gestión Operativa.
+- **Pruebas:** backend (`test_etl.py`), Vitest (`DataCenterPage.test.tsx`) y E2E del Centro de Datos.
+
 ## Qué incluye la Fase 6
 
 - **Panel contextual 3D enriquecido:** la ficha de cada instalación muestra el **responsable real** resuelto por la cadena de áreas del organigrama (con titular de su gerencia), último y próximo **mantenimiento** desde `work_orders`, **stock y compras pendientes** desde `materials`/`purchase_orders`/`purchase_requests`, y las **etapas de proceso** asociadas a la instalación o su área.
 - **Enlaces bidireccionales:** desde el gemelo digital se abre el responsable (`/organization?employee=`), el organigrama y módulo de la gerencia (`/organization?gerencia=`, `/gerencias/{code}`), el área y las etapas (`/processes?stage=`); desde Organigrama, Gerencias y Procesos se vuelve al gemelo digital filtrado por `?gerencia=`.
-- **API aditiva:** `GET /api/v1/digital-twin/installations/{code}` amplía su respuesta con `responsible`, `gerencia_manager`, `process_stages`, `maintenance` y `supply`; `GET /api/v1/processes/value-chain` añade `gerencia_code` a cada etapa. Sin tablas, migraciones ni endpoints nuevos (35 rutas / 39 operaciones).
+- **API aditiva:** `GET /api/v1/digital-twin/installations/{code}` amplía su respuesta con `responsible`, `gerencia_manager`, `process_stages`, `maintenance` y `supply`; `GET /api/v1/processes/value-chain` añade `gerencia_code` a cada etapa. Sin tablas, migraciones ni endpoints nuevos (en ese momento 35 rutas / 39 operaciones).
 - **RBAC y «Sin datos»:** los enlaces a módulos de gerencia solo se muestran con `gerencias:read`; los bloques sin registros muestran avisos explícitos y nunca inventan valores.
 - **Pruebas:** backend (`test_digital_twin.py`, `test_processes.py`), Vitest (`DigitalTwinPage`, `OrganizationPage`, `GerenciaPage`, `ProcessesPage`) y E2E de integración 360.
 
@@ -121,22 +133,22 @@ Todas las rutas de negocio exigen JWT. Desde la Fase 2 existe RBAC por rol en AP
 - **Cadena de Valor:** 14 etapas del proceso cobre porfídico (exploración a entrega), 39 flujos entre etapas (13 materiales, 13 financieros, 13 de información) y 8 flujos transversales. Enlaces a áreas, instalaciones y etapas.
 - **Gobierno de Datos:** catálogo de 7 fuentes (6 portales públicos oficiales registrados sin ETL y 1 generador sintético), 7 datasets `synthetic_demo` con 396 observaciones trazables, clasificación y notas de calidad.
 - **Cuentas y seguridad:** un `admin` gestiona usuarios desde **Usuarios** (`/users`): crea cuentas con contraseña inicial de al menos 12 caracteres, cambia roles, desactiva/reactiva cuentas (no se borran, para conservar la auditoría) y restablece contraseñas. Cualquier usuario autenticado cambia su propia contraseña desde **Mi cuenta** (`/account`). Todo cambio de contraseña invalida los tokens emitidos antes del cambio. Un administrador no puede cambiar su propio rol ni desactivarse, y siempre debe quedar al menos un `admin` activo.
-- **API REST:** 35 rutas y 39 operaciones bajo `/api/v1`, respuestas tipadas con Pydantic, documentación OpenAPI (incluye `/organization/*`, `/operations/*`, `/executive/control-center`, `/digital-twin/*` y `/gerencias/*`).
+- **API REST:** 38 rutas y 42 operaciones bajo `/api/v1`, respuestas tipadas con Pydantic, documentación OpenAPI (incluye `/organization/*`, `/operations/*`, `/executive/control-center`, `/digital-twin/*`, `/gerencias/*` y `/etl/*`).
 
 ## Pruebas
 
 ```bash
 make test            # backend (pytest) + frontend (Vitest)
-make test-backend    # 102 pruebas de API y datos
-make test-frontend   # 72 pruebas de componentes, páginas y utilidades
-make test-e2e        # 14 pruebas Playwright contra http://127.0.0.1:5173
+make test-backend    # 105 pruebas de API y datos
+make test-frontend   # 75 pruebas de componentes, páginas y utilidades
+make test-e2e        # 15 pruebas Playwright contra http://127.0.0.1:5173
 ```
 
 - **Backend:** pytest usa una base dedicada `mining360_test` que se recrea en cada sesión aplicando migraciones reales y semilla. Nunca toca la base de desarrollo.
 - **Frontend:** Vitest + Testing Library con API mockeada.
 - **E2E:** Playwright con Chromium y SwiftShader para renderizar WebGL en headless. Requiere el stack levantado en `:5173` o `E2E_BASE_URL`; si se ejecuta con el servidor Vite local, Playwright lo inicia automáticamente. La primera vez: `cd frontend && npx playwright install chromium`.
 
-Conteo actual: **102 pruebas backend** (pytest), **72 frontend** (Vitest) y **14 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción), build Docker + validación de `docker-compose.prod.yml` + build y prueba de la imagen todo-en-uno de `deploy/free/Dockerfile` (sirve la SPA y responde `/livez` sin base de datos) y un job **E2E informativo** (`continue-on-error`) que levanta el stack de desarrollo y ejecuta Playwright; cuando se confirme su estabilidad en el runner pasará a bloquear el pipeline. El workflow `Publish images` publica `mining360-backend` y `mining360-frontend` en GitHub Container Registry (`ghcr.io/<propietario>`) al empujar un tag `v*` o manualmente desde Actions; el frontend se construye con `VITE_DEMO_LOGIN=false`.
+Conteo actual: **105 pruebas backend** (pytest), **75 frontend** (Vitest) y **15 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción), build Docker + validación de `docker-compose.prod.yml` + build y prueba de la imagen todo-en-uno de `deploy/free/Dockerfile` (sirve la SPA y responde `/livez` sin base de datos) y un job **E2E informativo** (`continue-on-error`) que levanta el stack de desarrollo y ejecuta Playwright; cuando se confirme su estabilidad en el runner pasará a bloquear el pipeline. El workflow `Publish images` publica `mining360-backend` y `mining360-frontend` en GitHub Container Registry (`ghcr.io/<propietario>`) al empujar un tag `v*` o manualmente desde Actions; el frontend se construye con `VITE_DEMO_LOGIN=false`.
 
 ## Desarrollo local (sin contenedor de frontend)
 
@@ -236,7 +248,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 │   └── free/Dockerfile       # imagen todo-en-uno SPA + API (Render/Neon)
 ├── frontend/
 │   ├── src/
-│   │   ├── pages/            # Login, Ejecutivo, Áreas, Organigrama, Datos Operativos, Gerencias, Detalle, Gemelo, Procesos, Gobernanza, Gestión, Escenarios, Usuarios, Mi cuenta, 404
+│   │   ├── pages/            # Login, Ejecutivo, Áreas, Organigrama, Datos Operativos, Gerencias, Detalle, Gemelo, Procesos, Centro de Datos, Gobernanza, Gestión, Escenarios, Usuarios, Mi cuenta, 404
 │   │   ├── three/            # modelos procedurales y escena R3F
 │   │   ├── components/       # layout, búsqueda, KPI, gráficos, UI
 │   │   ├── hooks/ lib/ auth/ # API, formato, sesión

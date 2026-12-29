@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   BookOpenCheck,
   CheckCircle2,
   Database,
@@ -11,6 +12,7 @@ import {
   ScrollText,
   ShieldCheck,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useApi } from '../hooks/useApi';
 import type { DataClassification, GovernanceOverview } from '../types';
 import { formatDate, formatNumber } from '../lib/format';
@@ -66,7 +68,14 @@ export function GovernancePage() {
             contrato o proyecto de la plataforma referencia un dataset con su origen y calidad.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <Link
+            to="/data-center"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-ink-600 bg-ink-800 px-2.5 py-1.5 text-xs font-medium text-ink-100 hover:border-brand hover:text-white"
+          >
+            Abrir Centro de Datos
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
           <span className="inline-flex items-center gap-1.5 rounded-sm border border-sky-500/40 bg-sky-500/10 px-2.5 py-1.5 text-sky-300">
             <Globe2 className="h-3.5 w-3.5" aria-hidden />
             {summary.public_real_datasets} datasets públicos reales cargados

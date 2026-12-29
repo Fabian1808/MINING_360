@@ -32,7 +32,7 @@ La vista `/governance` y el endpoint `GET /api/v1/governance/overview` exponen e
 
 Las seis fuentes oficiales están registradas con institución, URL, licencia y notas de acceso, pero **no tienen datos cargados** hasta ejecutar una ingesta explícita. Dos fuentes ya disponen de conector ETL (`SRC-MINEM` → `minem_boletin_v1`; `SRC-OEFA` → `oefa_monitoreo_v1`); INGEMMET, PNDA, INEI y SENACE están registradas sin conector específico todavía. La UI las muestra como «Fuente oficial» y su estado de conector (`Registrado · sin conector ETL` o `Activo`) para evitar cualquier ambigüedad.
 
-Al ingerir un CSV/JSON validado con `POST /api/v1/etl/ingest` (o `scripts/sync_public_sources.py`), las filas normalizadas se guardan en `governance.dataset_records` (migración `0003_etl_dataset_records`), el dataset aparece con su conteo de registros y la fuente pasa a `active`. Estas filas no modifican los KPIs históricos (que siguen siendo `synthetic_demo`).
+Al ingerir un archivo CSV, JSON o XLSX validado con `POST /api/v1/etl/ingest` desde el Centro de Datos (`/data-center`) o con `scripts/sync_public_sources.py`, las filas normalizadas se guardan en `governance.dataset_records` (migración `0003_etl_dataset_records`), se registra un `ImportJob` trazable en `governance.import_jobs`, el dataset aparece con su conteo de registros y la fuente pasa a `active`. Estas filas no modifican los KPIs históricos (que siguen siendo `synthetic_demo`).
 
 ## Datasets sintéticos
 
@@ -58,7 +58,7 @@ Cada dataset documenta: código, nombre, descripción, institución, URL de fuen
 - **Instalaciones** tienen dataset opcional; su ficha de detalle muestra los datasets de los registros que la alimentan.
 - **Centro de Control, detalle de áreas y gemelo digital** muestran la etiqueta «Dato sintético de demostración» junto a los datos.
 - **Detalle de área** deduplica los datasets por código y permite rastrear de qué fuente viene cada indicador.
-- **Gobierno de Datos** es el catálogo central de fuentes, datasets y notas de política.
+- **Gobierno de Datos** es el catálogo central de fuentes, datasets y notas de política; **Centro de Datos** (`/data-center`) concentra la carga, validación, historial y adaptadores stub.
 
 ## Indicadores sin datos
 
