@@ -19,7 +19,11 @@ from sqlalchemy import select
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.models import Company
-from app.seed.run import ensure_org_reference_data, regenerate_operational_history
+from app.seed.run import (
+    ensure_digital_twin_hierarchy,
+    ensure_org_reference_data,
+    regenerate_operational_history,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +37,7 @@ def main() -> None:
         if company is None:
             raise SystemExit("La base no contiene la semilla base MINING 360; ejecuta app.seed.run primero.")
         ensure_org_reference_data(db)
+        ensure_digital_twin_hierarchy(db)
         counts = regenerate_operational_history(db)
         logger.info(
             "Datos DEMO regenerados al corte %s: %s",

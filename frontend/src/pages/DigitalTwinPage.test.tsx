@@ -3,7 +3,14 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { DigitalTwinPage } from './DigitalTwinPage';
-import { campDetail, plantaDetail, sceneFixture } from '../test/fixtures';
+import {
+  campDetail,
+  campInstallation,
+  plantaDetail,
+  plantaInstallation,
+  sceneFixture,
+} from '../test/fixtures';
+import type { InstallationDetail, SceneResponse } from '../types';
 
 const state = vi.hoisted(() => ({
   calls: [] as string[],
@@ -44,17 +51,25 @@ vi.mock('../components/SceneErrorBoundary', () => ({
   webglAvailable: () => true,
 }));
 
-function setup(initialPath = '/digital-twin') {
+function setup(
+  initialPath = '/digital-twin',
+  payloadScene: SceneResponse = sceneFixture,
+  details: Record<string, InstallationDetail> = {},
+) {
   state.calls = [];
   state.useApi = (path: string | null) => {
     if (path === '/digital-twin/scene') {
-      return { data: sceneFixture, loading: false, error: null, reload: () => {} };
+      return { data: payloadScene, loading: false, error: null, reload: () => {} };
     }
     if (path === '/digital-twin/installations/INST-PLANTA-01') {
       return { data: plantaDetail, loading: false, error: null, reload: () => {} };
     }
     if (path === '/digital-twin/installations/INST-CAMP-01') {
       return { data: campDetail, loading: false, error: null, reload: () => {} };
+    }
+    const code = path?.split('/').pop() ?? '';
+    if (details[code]) {
+      return { data: details[code], loading: false, error: null, reload: () => {} };
     }
     return { data: null, loading: false, error: null, reload: () => {} };
   };
@@ -64,6 +79,73 @@ function setup(initialPath = '/digital-twin') {
     </MemoryRouter>,
   );
 }
+
+const molSagInstallation = {
+  ...plantaInstallation,
+  code: 'INST-MOL-SAG-01',
+  name: 'Molienda SAG',
+  description: 'Circuito de molienda SAG.',
+  installation_type: 'planta',
+  model_key: 'milling_sag',
+  area_code: 'PLA-MO',
+  area_name: 'Molienda',
+  parent_code: 'INST-PLANTA-01',
+  level: 3,
+  layers: ['produccion'],
+  status: 'alerta',
+  status_label: 'Desviación moderada',
+  status_kind: 'alerta' as const,
+};
+
+const sagMillInstallation = {
+  ...molSagInstallation,
+  code: 'INST-MOL-SAG-36-01',
+  name: "Molino SAG 36'",
+  description: 'Molino SAG con accionamiento principal.',
+  installation_type: 'equipo',
+  model_key: 'sag_mill',
+  parent_code: 'INST-MOL-SAG-01',
+  level: 4,
+  layers: ['produccion'],
+  status: 'en_plan',
+  status_label: 'En plan',
+  status_kind: 'en_plan' as const,
+};
+
+const hierarchyScene: SceneResponse = {
+  ...sceneFixture,
+  gerencias: [
+    { code: 'GER-OPS', name: 'Gerencia de Operaciones', short_name: 'Operaciones', installation_count: 3 },
+    { code: 'GER-RRHH', name: 'Gerencia de Recursos Humanos', short_name: 'RRHH', installation_count: 1 },
+  ],
+  installations: [plantaInstallation, campInstallation, molSagInstallation, sagMillInstallation],
+};
+
+const molSagDetail: InstallationDetail = {
+  ...plantaDetail,
+  installation: molSagInstallation,
+  area_code: 'PLA-MO',
+  area_name: 'Molienda',
+  breadcrumb: [
+    { level: 1, kind: 'unit', code: 'UMA-ANDES-360', name: 'Unidad Minera Andes 360 (sintética)', installation_code: null, status_kind: null },
+    { level: 2, kind: 'installation', code: 'INST-PLANTA-01', name: 'Planta concentradora', installation_code: 'INST-PLANTA-01', status_kind: 'alerta' },
+    { level: 3, kind: 'installation', code: 'INST-MOL-SAG-01', name: 'Molienda SAG', installation_code: 'INST-MOL-SAG-01', status_kind: 'alerta' },
+  ],
+  children: [sagMillInstallation],
+  assets: [{ ...plantaDetail.assets[0], code: 'SAG-01', name: "Molino SAG 36'" }],
+};
+
+const sagMillDetail: InstallationDetail = {
+  ...molSagDetail,
+  installation: sagMillInstallation,
+  area_code: 'PLA-MO',
+  area_name: 'Molienda',
+  breadcrumb: [
+    ...molSagDetail.breadcrumb,
+    { level: 4, kind: 'installation', code: 'INST-MOL-SAG-36-01', name: "Molino SAG 36'", installation_code: 'INST-MOL-SAG-36-01', status_kind: 'en_plan' },
+  ],
+  children: [],
+};
 
 describe('DigitalTwinPage', () => {
   afterEach(() => vi.clearAllMocks());
@@ -125,5 +207,47 @@ describe('DigitalTwinPage', () => {
     expect(screen.queryByTestId('mine-scene')).not.toBeInTheDocument();
     // La lista lateral sigue disponible para consultar las instalaciones.
     expect(screen.getByRole('button', { name: /Campamento/ })).toBeInTheDocument();
+  });
+
+  it('filtra instalaciones por gerencia y conserva el conteo de la escena', async () => {
+    setup('/digital-twin', hierarchyScene);
+    expect(screen.getByTestId('visible-count').textContent).toContain('4 / 4 instalaciones visibles');
+    expect(screen.getByText(/Jerarquía de 4 niveles/)).toBeInTheDocument();
+    expect(screen.getByText(/4 de 4 instalaciones en el filtro/)).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Filtro por gerencia'), 'GER-RRHH');
+    expect(screen.getByTestId('visible-count').textContent).toContain('1 / 1 instalaciones visibles');
+    expect(screen.getByRole('button', { name: /Campamento/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Molienda SAG/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Limpiar filtro/ }));
+    expect(screen.getByTestId('visible-count').textContent).toContain('4 / 4 instalaciones visibles');
+  });
+
+  it('navega la jerarquía de 4 niveles con migas de pan y subinstalaciones', async () => {
+    setup('/digital-twin?installation=INST-MOL-SAG-01', hierarchyScene, {
+      'INST-MOL-SAG-01': molSagDetail,
+      'INST-MOL-SAG-36-01': sagMillDetail,
+    });
+    await waitFor(() => expect(state.calls).toContain('/digital-twin/installations/INST-MOL-SAG-01'));
+
+    const breadcrumb = screen.getByRole('navigation', { name: /Migas de pan del gemelo digital/ });
+    expect(breadcrumb.textContent).toContain('Unidad Minera Andes 360 (sintética)');
+    expect(breadcrumb.textContent).toContain('Planta concentradora');
+    expect(breadcrumb.textContent).toContain('Molienda SAG');
+    expect(screen.getByText('Nivel 3 de 4')).toBeInTheDocument();
+    expect(screen.getByText('Subinstalaciones (1)')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Molino SAG 36'/ }));
+    await waitFor(() => expect(state.calls).toContain('/digital-twin/installations/INST-MOL-SAG-36-01'));
+    expect(screen.getByRole('heading', { name: "Molino SAG 36'" })).toBeInTheDocument();
+    expect(screen.getByText('Nivel 4 de 4')).toBeInTheDocument();
+    const crumbs = screen.getByRole('navigation', { name: /Migas de pan del gemelo digital/ });
+    expect(crumbs.textContent).toContain("Molino SAG 36'");
+    expect(crumbs.textContent).toContain('N4');
+
+    await userEvent.click(screen.getByRole('button', { name: /Planta concentradora/ }));
+    await waitFor(() => expect(state.calls).toContain('/digital-twin/installations/INST-PLANTA-01'));
+    expect(screen.getByText('Nivel 2 de 4')).toBeInTheDocument();
   });
 });

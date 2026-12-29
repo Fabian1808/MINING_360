@@ -62,13 +62,13 @@ test.describe('MINING 360 · flujos principales', () => {
     await loginViaUi(page);
     await page.getByRole('link', { name: 'Gemelo Digital 3D' }).click();
     await expect(page.getByRole('heading', { name: 'Unidad Minera Andes 360 (sintética)' })).toBeVisible();
-    await expect(page.getByText(/\/ 17 instalaciones visibles/)).toContainText('17 / 17');
+    await expect(page.getByText(/\/ 29 instalaciones visibles/)).toContainText('29 / 29');
     await expect(page.locator('canvas').first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Equipos', exact: true }).click();
-    await expect(page.getByText(/\/ 17 instalaciones visibles/)).not.toContainText('17 / 17');
+    await expect(page.getByText(/\/ 29 instalaciones visibles/)).not.toContainText('29 / 29');
     await page.getByRole('button', { name: /Activar todas/ }).click();
-    await expect(page.getByText(/\/ 17 instalaciones visibles/)).toContainText('17 / 17');
+    await expect(page.getByText(/\/ 29 instalaciones visibles/)).toContainText('29 / 29');
 
     await page.goto('/digital-twin?installation=INST-CAMP-01');
     await expect(page.getByRole('heading', { name: 'Campamento' })).toBeVisible();
@@ -77,6 +77,45 @@ test.describe('MINING 360 · flujos principales', () => {
     await page.goto('/digital-twin?installation=INST-TALLER-01');
     await expect(page.getByRole('heading', { name: 'Taller de mantenimiento' })).toBeVisible();
     await expect(page.getByText('Desviación crítica').first()).toBeVisible();
+  });
+
+
+  test('gemelo digital jerárquico: filtro por gerencia y navegación de 4 niveles', async ({ page }) => {
+    test.setTimeout(120_000);
+    await loginViaUi(page);
+    await page.goto('/digital-twin');
+    await expect(page.getByRole('heading', { name: 'Unidad Minera Andes 360 (sintética)' })).toBeVisible();
+    await expect(page.getByText(/\/ 29 instalaciones visibles/)).toContainText('29 / 29');
+    await expect(page.getByText(/Jerarquía de 4 niveles/)).toBeVisible();
+
+    await page.getByLabel('Filtro por gerencia').selectOption('GER-OPS');
+    await expect(page.getByText(/de 29 instalaciones en el filtro/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Chancado secundario y terciario/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Campamento/ })).toHaveCount(0);
+    await page.getByRole('button', { name: /Limpiar filtro/ }).click();
+    await expect(page.getByText(/29 de 29 instalaciones en el filtro/)).toBeVisible();
+
+    await page.goto('/digital-twin?installation=INST-MOL-SAG-01');
+    await expect(page.getByRole('heading', { name: 'Molienda SAG' })).toBeVisible();
+    await expect(page.getByText('Nivel 3 de 4')).toBeVisible();
+    const crumbs = page.getByRole('navigation', { name: /Migas de pan del gemelo digital/ });
+    await expect(crumbs).toContainText('Unidad Minera Andes 360 (sintética)');
+    await expect(crumbs).toContainText('Planta concentradora');
+    await expect(crumbs).toContainText('Molienda SAG');
+
+    await page.getByRole('button', { name: /Molino SAG 36'.*INST-MOL-SAG-36-01.*nivel 4/i }).click();
+    await expect(page).toHaveURL(/installation=INST-MOL-SAG-36-01/);
+    await expect(page.getByRole('heading', { name: "Molino SAG 36'" })).toBeVisible();
+    await expect(page.getByText('Nivel 4 de 4')).toBeVisible();
+    await expect(page.getByText('SAG-01').first()).toBeVisible();
+    await expect(crumbs).toContainText("Molino SAG 36'");
+    await expect(crumbs).toContainText('N4');
+
+    await crumbs.getByRole('button', { name: /Planta concentradora/ }).click();
+    await expect(page).toHaveURL(/installation=INST-PLANTA-01/);
+    await expect(page.getByRole('heading', { name: 'Planta concentradora' })).toBeVisible();
+    await expect(page.getByText('Nivel 2 de 4')).toBeVisible();
+    await expect(page.getByText('Subinstalaciones (6)')).toBeVisible();
   });
 
   test('cadena de valor y gobernanza de datos', async ({ page }) => {
@@ -125,7 +164,7 @@ test.describe('MINING 360 · flujos principales', () => {
     expect((await forbidden.json()).detail).toBe('No tienes permisos para acceder a esta sección.');
 
     await page.goto('/digital-twin');
-    await expect(page.getByText(/\/ 17 instalaciones visibles/)).toContainText('17 / 17');
+    await expect(page.getByText(/\/ 29 instalaciones visibles/)).toContainText('29 / 29');
   });
 
   test('escenarios simulados, gestión ETL y grafo SVG de procesos funcionan extremo a extremo', async ({ page }) => {

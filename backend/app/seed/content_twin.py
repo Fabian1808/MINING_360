@@ -124,7 +124,121 @@ INSTALLATIONS: list[tuple[str, str, str, str, str, float, float, float, float, f
         ["infraestructura", "seguridad", "agua"],
         "Campamento para personal propio y contratista. Servicios de alojamiento, alimentación y bienestar.",
     ),
+    # --- Subinstalaciones y componentes de la planta concentradora (niveles 3 y 4) ---
+    (
+        "INST-CHAN-SEC-01", "Chancado secundario y terciario", "planta", "PLA-CH", "secondary_crusher",
+        24.0, 0.0, -27.0, 0.0, 1.0,
+        ["produccion", "infraestructura", "energia", "seguridad", "costos"],
+        "Circuito de chancado secundario y terciario con zarandas y clasificación, alimentado por la faja del chancado primario.",
+    ),
+    (
+        "INST-FAJA-01", "Faja transportadora CV-101", "planta", "PLA-CH", "conveyor_belt",
+        20.0, 0.0, -20.0, 0.25, 1.0,
+        ["produccion", "transporte", "energia", "seguridad"],
+        "Faja transportadora principal CV-101 que traslada mineral chancado hacia el stockpile y la molienda.",
+    ),
+    (
+        "INST-MOL-SAG-01", "Molienda SAG", "planta", "PLA-MO", "milling_sag",
+        34.0, 0.0, -12.0, 0.0, 1.0,
+        ["produccion", "infraestructura", "energia", "seguridad", "costos"],
+        "Edificio y circuito de molienda SAG con clasificación primaria y manejo de pebbles.",
+    ),
+    (
+        "INST-MOL-SAG-36-01", "Molino SAG 36'", "equipo", "PLA-MO", "sag_mill",
+        31.0, 0.0, -8.0, 0.1, 1.0,
+        ["produccion", "energia", "seguridad", "costos"],
+        "Molino SAG 36' con accionamiento de alta potencia y sistema de lubricación. Activo crítico SAG-01 en mantenimiento programado.",
+    ),
+    (
+        "INST-MOL-BOL-01", "Molienda de bolas", "planta", "PLA-MO", "milling_ball",
+        45.0, 0.0, -8.0, 0.0, 1.0,
+        ["produccion", "infraestructura", "energia", "seguridad", "costos"],
+        "Circuito de molienda secundaria de bolas y clasificación por ciclones.",
+    ),
+    (
+        "INST-MOL-BOL-24-01", "Molino de bolas 24'", "equipo", "PLA-MO", "ball_mill",
+        44.0, 0.0, -4.0, -0.1, 1.0,
+        ["produccion", "energia", "seguridad", "costos"],
+        "Molino de bolas 24' que reduce el mineral a la granulometría de flotación. Activo BOL-01 operativo.",
+    ),
+    (
+        "INST-FLOT-01", "Circuito de flotación", "planta", "PLA-FL", "flotation",
+        52.0, 0.0, -22.0, 0.0, 1.0,
+        ["produccion", "infraestructura", "agua", "seguridad", "costos"],
+        "Nave de flotación rougher-cleaner-scavenger con dosificación de reactivos y control de espumas.",
+    ),
+    (
+        "INST-FLOT-ROU-01", "Banco de celdas rougher", "equipo", "PLA-FL", "flotation_bank",
+        55.0, 0.0, -26.0, 0.0, 1.0,
+        ["produccion", "agua", "seguridad"],
+        "Banco de celdas de flotación rougher, etapa primaria de recuperación de cobre. Activo FLOT-01 operativo.",
+    ),
+    (
+        "INST-ESP-01", "Espesamiento de concentrado y relaves", "planta", "PLA-ES", "thickener",
+        48.0, 0.0, -31.0, 0.0, 1.0,
+        ["produccion", "agua", "infraestructura", "medio_ambiente", "costos"],
+        "Espesadores de concentrado y relaves con recuperación de agua de proceso.",
+    ),
+    (
+        "INST-ESP-CONC-01", "Espesador de concentrado", "equipo", "PLA-ES", "thickener_tank",
+        51.0, 0.0, -35.0, 0.0, 1.0,
+        ["produccion", "agua", "seguridad"],
+        "Espesador de concentrado con mecanismo de rastrillos y dosificación de floculante. Activo ESP-02 operativo.",
+    ),
+    (
+        "INST-FILT-01", "Filtrado de concentrado", "planta", "PLA-FI", "filter_press",
+        38.0, 0.0, -33.0, 0.0, 1.0,
+        ["produccion", "agua", "infraestructura", "logistica", "costos"],
+        "Circuito de filtrado y secado de concentrado de cobre previo al despacho.",
+    ),
+    (
+        "INST-FILT-PREN-01", "Filtro prensa de concentrado", "equipo", "PLA-FI", "filter_press_unit",
+        35.0, 0.0, -37.0, 0.0, 1.0,
+        ["produccion", "agua", "seguridad", "logistica"],
+        "Filtro prensa de placas para reducir humedad del concentrado. Activo FILT-01 operativo.",
+    ),
 ]
+
+
+# Jerarquía de instalaciones (parent_code) para navegación 1→4 niveles:
+# Unidad (1) → Instalación principal (2) → Subinstalación (3) → Componente/equipo (4).
+INSTALLATION_PARENTS: dict[str, str | None] = {
+    "INST-TAJO-01": None,
+    "INST-PERF-01": None,
+    "INST-CARG-01": None,
+    "INST-ACAR-01": None,
+    "INST-BOT-01": None,
+    "INST-STOCK-01": None,
+    "INST-CHAN-01": None,
+    "INST-PLANTA-01": None,
+    "INST-LAB-01": None,
+    "INST-DESP-01": None,
+    "INST-RELAVES-01": None,
+    "INST-ALM-01": None,
+    "INST-TALLER-01": None,
+    "INST-ELEC-01": None,
+    "INST-AGUA-01": None,
+    "INST-OFIC-01": None,
+    "INST-CAMP-01": None,
+    "INST-CHAN-SEC-01": "INST-PLANTA-01",
+    "INST-MOL-SAG-01": "INST-PLANTA-01",
+    "INST-MOL-BOL-01": "INST-PLANTA-01",
+    "INST-FLOT-01": "INST-PLANTA-01",
+    "INST-ESP-01": "INST-PLANTA-01",
+    "INST-FILT-01": "INST-PLANTA-01",
+    "INST-FAJA-01": "INST-CHAN-SEC-01",
+    "INST-MOL-SAG-36-01": "INST-MOL-SAG-01",
+    "INST-MOL-BOL-24-01": "INST-MOL-BOL-01",
+    "INST-FLOT-ROU-01": "INST-FLOT-01",
+    "INST-ESP-CONC-01": "INST-ESP-01",
+    "INST-FILT-PREN-01": "INST-FILT-01",
+}
+
+# Modelos .glb/.gltf opcionales. La API expone `model_asset_url`; si es None
+# la escena usa el modelo procedural Three.js y queda lista para reemplazarlo.
+INSTALLATION_MODEL_ASSETS: dict[str, str] = {}
+
+# Desglose jerárquico de la planta concentradora y equipos clave.
 
 CAMERA_HOME = {
     "position": [92.0, 78.0, 122.0],

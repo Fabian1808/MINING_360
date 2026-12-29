@@ -27,6 +27,18 @@ export const MODEL_HEIGHT: Record<string, number> = {
   haul_truck: 6,
   electric_shovel: 11,
   drill_rig: 13,
+  secondary_crusher: 10,
+  conveyor_belt: 5,
+  milling_sag: 10,
+  sag_mill: 8,
+  milling_ball: 9,
+  ball_mill: 7,
+  flotation: 9,
+  flotation_bank: 6,
+  thickener: 7,
+  thickener_tank: 6,
+  filter_press: 7,
+  filter_press_unit: 6,
 };
 
 export const MODEL_RING_RADIUS: Record<string, number> = {
@@ -47,6 +59,18 @@ export const MODEL_RING_RADIUS: Record<string, number> = {
   haul_truck: 6,
   electric_shovel: 7,
   drill_rig: 6,
+  secondary_crusher: 10,
+  conveyor_belt: 11,
+  milling_sag: 10,
+  sag_mill: 9,
+  milling_ball: 9,
+  ball_mill: 8,
+  flotation: 11,
+  flotation_bank: 8,
+  thickener: 11,
+  thickener_tank: 10,
+  filter_press: 9,
+  filter_press_unit: 8,
 };
 
 export function surfaceHeightAtRadius(radius: number): number {
@@ -699,6 +723,206 @@ function DrillRigModel() {
   );
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Subinstalaciones y equipos de planta concentradora (niveles 3 y 4)  */
+/* ------------------------------------------------------------------ */
+
+function SecondaryCrusherModel() {
+  return (
+    <group>
+      <Box args={[11, 0.4, 10]} position={[0, 0.2, 0]} color={C.concreteDark} />
+      <mesh position={[0, 4.2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[3.4, 2.4, 5.4, 18]} />
+        <Mat color={C.steel} metalness={0.35} />
+      </mesh>
+      <Cylinder args={[2.1, 2.1, 5.2, 18]} position={[0, 6.1, 0]} rotation={[Math.PI / 2, 0, 0]} color={C.steelDark} />
+      <Box args={[8, 0.5, 7]} position={[0, 7.6, -1]} color={C.steelDark} />
+      {[[-3.6, 2.4], [3.6, 2.4], [-3.6, -2.4], [3.6, -2.4]].map(([x, z], i) => (
+        <Box key={i} args={[0.55, 4, 0.55]} position={[x, 2.2, z]} color={C.steelDark} />
+      ))}
+      <Box args={[7, 0.25, 1.1]} position={[0, 8.3, 3]} color={C.orange} />
+    </group>
+  );
+}
+
+function ConveyorBeltModel() {
+  return (
+    <group>
+      <Box args={[16, 0.35, 2.1]} position={[0, 3.2, 0]} rotation={[0, 0, 0.1]} color={C.rubber} />
+      <Box args={[16, 0.12, 0.35]} position={[0, 3.48, -0.95]} rotation={[0, 0, 0.1]} color={C.orange} />
+      <Box args={[16, 0.12, 0.35]} position={[0, 3.48, 0.95]} rotation={[0, 0, 0.1]} color={C.orange} />
+      {[-7, -4, -1, 2, 5, 7.2].map((x) => {
+        const y = 3.2 + x * 0.1;
+        return (
+          <group key={x}>
+            <Box args={[0.45, y, 0.45]} position={[x, y / 2, -0.9]} color={C.steelDark} />
+            <Box args={[0.45, y, 0.45]} position={[x, y / 2, 0.9]} color={C.steelDark} />
+          </group>
+        );
+      })}
+      <Cylinder args={[0.7, 0.7, 2.4, 16]} position={[8, 4, 0]} rotation={[Math.PI / 2, 0, 0]} color={C.steel} />
+      <Cylinder args={[0.6, 0.6, 2.4, 16]} position={[-8, 2.4, 0]} rotation={[Math.PI / 2, 0, 0]} color={C.steel} />
+      <Box args={[3.2, 3.4, 3.2]} position={[9, 1.7, 0]} color={C.steelBlue} />
+      <Box args={[3.6, 0.3, 3.6]} position={[9, 3.5, 0]} color={C.roof} />
+    </group>
+  );
+}
+
+function MillingSagModel() {
+  return (
+    <group>
+      <Box args={[15, 0.4, 13]} position={[0, 0.2, 0]} color={C.concreteDark} />
+      <Box args={[13, 7.5, 9]} position={[0, 4, -1.5]} color={C.steel} />
+      <Box args={[13.8, 0.7, 9.8]} position={[0, 8.1, -1.5]} color={C.roof} />
+      <Cylinder args={[2.7, 2.7, 9.5, 22]} position={[-5, 4.4, 5]} rotation={[0, 0, Math.PI / 2]} color={C.steelDark} />
+      <Box args={[4, 5.5, 4]} position={[5.5, 3, 4.5]} color={C.orangeDark} />
+      <Cylinder args={[1.1, 1.1, 5.6, 16]} position={[8, 2.8, -4]} color={C.steel} />
+    </group>
+  );
+}
+
+function SagMillModel() {
+  return (
+    <group>
+      <Box args={[14, 0.4, 10]} position={[0, 0.2, 0]} color={C.concreteDark} />
+      <Cylinder args={[3.6, 3.6, 10, 28]} position={[0, 4, 0]} rotation={[0, 0, Math.PI / 2]} color={C.steelDark} />
+      {[-4.5, -2.2, 0, 2.2, 4.5].map((x) => (
+        <Cylinder key={x} args={[3.7, 3.7, 0.28, 28]} position={[x, 4, 0]} rotation={[0, 0, Math.PI / 2]} color={C.orangeDark} />
+      ))}
+      <Cylinder args={[3.1, 3.1, 0.7, 28]} position={[5.7, 4, 0]} rotation={[0, 0, Math.PI / 2]} color={C.steel} />
+      <Box args={[5, 4.5, 4.5]} position={[8.2, 2.5, 0]} color={C.steelBlue} />
+      <Cylinder args={[1.4, 1.4, 4.2, 18]} position={[-7, 2.3, 0]} rotation={[Math.PI / 2, 0, 0]} color={C.steel} />
+      {[-4, 4].map((x) => (
+        <Box key={x} args={[1.2, 4.6, 5.6]} position={[x, 1.8, 0]} color={C.concrete} />
+      ))}
+    </group>
+  );
+}
+
+function MillingBallModel() {
+  return (
+    <group>
+      <Box args={[14, 0.4, 11]} position={[0, 0.2, 0]} color={C.concreteDark} />
+      <Box args={[11, 6.2, 8]} position={[-1, 3.4, -1]} color={C.steelBlue} />
+      <Box args={[11.6, 0.6, 8.6]} position={[-1, 6.9, -1]} color={C.roof} />
+      {[-5, 0].map((x) => (
+        <Cylinder key={x} args={[2.1, 2.1, 7.2, 22]} position={[x, 3.2, 5]} rotation={[0, 0, Math.PI / 2]} color={C.steelDark} />
+      ))}
+      <Cylinder args={[1.3, 1.3, 5, 18]} position={[6, 2.8, 3.5]} color={C.steel} />
+    </group>
+  );
+}
+
+function BallMillModel() {
+  return (
+    <group>
+      <Box args={[12, 0.35, 8]} position={[0, 0.18, 0]} color={C.concreteDark} />
+      <Cylinder args={[2.8, 2.8, 8.4, 26]} position={[0, 3.4, 0]} rotation={[0, 0, Math.PI / 2]} color={C.steelDark} />
+      {[-3.4, 0, 3.4].map((x) => (
+        <Cylinder key={x} args={[2.9, 2.9, 0.24, 26]} position={[x, 3.4, 0]} rotation={[0, 0, Math.PI / 2]} color={C.orangeDark} />
+      ))}
+      <Box args={[3.6, 3.2, 3.4]} position={[-6, 1.8, 0]} color={C.steelBlue} />
+      <Cylinder args={[1.1, 1.1, 3.6, 16]} position={[5.4, 2.2, 0]} rotation={[Math.PI / 2, 0, 0]} color={C.steel} />
+      {[-2.8, 2.8].map((x) => (
+        <Box key={x} args={[1.1, 3.5, 4.6]} position={[x, 1.4, 0]} color={C.concrete} />
+      ))}
+    </group>
+  );
+}
+
+function FlotationModel() {
+  return (
+    <group>
+      <Box args={[16, 0.4, 12]} position={[0, 0.2, 0]} color={C.concreteDark} />
+      <Box args={[13, 7.6, 8]} position={[0, 4, -1.5]} color={C.steelBlue} />
+      <Box args={[13.8, 0.7, 8.8]} position={[0, 8.2, -1.5]} color={C.roofRed} />
+      {[-4.5, -1.5, 1.5, 4.5].map((x) => (
+        <Box key={x} args={[2.2, 3.2, 2.8]} position={[x, 2, 5]} color={C.steel} />
+      ))}
+      {[-4.5, -1.5, 1.5, 4.5].map((x) => (
+        <Cylinder key={`a${x}`} args={[0.25, 0.25, 3.2, 10]} position={[x, 4.8, 5]} color={C.steelDark} />
+      ))}
+      <Cylinder args={[1.5, 1.5, 4.4, 18]} position={[8, 2.4, 3]} color={C.white} />
+    </group>
+  );
+}
+
+function FlotationBankModel() {
+  return (
+    <group>
+      <Box args={[14, 0.35, 7]} position={[0, 0.18, 0]} color={C.concreteDark} />
+      {[-5, -2.5, 0, 2.5, 5].map((x) => (
+        <group key={x}>
+          <Box args={[2.15, 2.5, 4.2]} position={[x, 1.5, 0]} color={C.steel} />
+          <Box args={[1.8, 0.2, 3.7]} position={[x, 2.82, 0]} color={C.water} roughness={0.2} metalness={0.3} />
+          <Cylinder args={[0.18, 0.18, 2.4, 10]} position={[x, 3.9, 0]} color={C.steelDark} />
+          <Cylinder args={[0.55, 0.55, 0.35, 12]} position={[x, 5.1, 0]} color={C.orange} />
+        </group>
+      ))}
+      <Box args={[12, 0.35, 0.5]} position={[0, 5.4, 0]} color={C.steelDark} />
+    </group>
+  );
+}
+
+function ThickenerModel() {
+  return (
+    <group>
+      <Box args={[15, 0.35, 13]} position={[0, 0.18, 0]} color={C.concreteDark} />
+      <Cylinder args={[5.6, 5.8, 4.2, 34]} position={[-2.4, 2.3, 0]} color={C.steel} metalness={0.4} />
+      <Cylinder args={[4.9, 4.9, 0.2, 34]} position={[-2.4, 4.5, 0]} color={C.water} roughness={0.2} metalness={0.3} />
+      <Box args={[11, 0.25, 0.5]} position={[-2.4, 4.9, 0]} color={C.steelDark} />
+      <Cylinder args={[0.35, 0.35, 5.8, 12]} position={[-2.4, 3.1, 0]} color={C.steelDark} />
+      <Box args={[4, 4.4, 3.4]} position={[5.6, 2.4, 2.5]} color={C.steelBlue} />
+      <Box args={[4.4, 0.4, 3.8]} position={[5.6, 4.8, 2.5]} color={C.roof} />
+    </group>
+  );
+}
+
+function ThickenerTankModel() {
+  return (
+    <group>
+      <Cylinder args={[6, 6, 4.6, 36]} position={[0, 2.5, 0]} color={C.steel} metalness={0.4} />
+      <Cylinder args={[5.2, 5.2, 0.22, 36]} position={[0, 4.9, 0]} color={C.water} roughness={0.2} metalness={0.3} />
+      <Box args={[11.6, 0.24, 0.55]} position={[0, 5.3, 0]} color={C.steelDark} />
+      <Cylinder args={[0.4, 0.4, 6, 12]} position={[0, 3.3, 0]} color={C.steelDark} />
+      <Box args={[2.6, 2.6, 2.6]} position={[6.8, 1.5, 0]} color={C.steelBlue} />
+      <Cylinder args={[0.5, 0.5, 1.5, 12]} position={[0, 6.6, 0]} color={C.orange} />
+    </group>
+  );
+}
+
+function FilterPressModel() {
+  return (
+    <group>
+      <Box args={[13, 0.35, 10]} position={[0, 0.18, 0]} color={C.concreteDark} />
+      <Box args={[10, 5.4, 6.5]} position={[-1, 3, 0]} color={C.steel} />
+      <Box args={[10.6, 0.55, 7.1]} position={[-1, 6, 0]} color={C.roof} />
+      {[-3.5, 0, 3.5].map((x) => (
+        <Box key={x} args={[2.2, 3.2, 0.6]} position={[x, 2, 3.6]} color={C.orangeDark} />
+      ))}
+      <Cylinder args={[1.4, 1.4, 4.2, 18]} position={[6.2, 2.3, 2]} color={C.white} />
+      <Cylinder args={[0.45, 0.45, 5.2, 10]} position={[6.2, 2.8, -3]} color={C.steelDark} />
+    </group>
+  );
+}
+
+function FilterPressUnitModel() {
+  return (
+    <group>
+      <Box args={[11, 0.3, 6]} position={[0, 0.15, 0]} color={C.concreteDark} />
+      <Box args={[2.6, 5, 4.6]} position={[-4.2, 2.7, 0]} color={C.steelBlue} />
+      <Box args={[2.6, 5, 4.6]} position={[4.2, 2.7, 0]} color={C.steelBlue} />
+      <Box args={[6.2, 0.55, 3.8]} position={[0, 4.9, 0]} color={C.orangeDark} />
+      {[-1.8, -0.6, 0.6, 1.8].map((x) => (
+        <Box key={x} args={[0.7, 3.5, 3.4]} position={[x, 2.1, 0]} color={C.steel} />
+      ))}
+      <Cylinder args={[0.65, 0.65, 3.6, 16]} position={[0, 2.1, 2.4]} rotation={[0, 0, Math.PI / 2]} color={C.steelDark} />
+      <Box args={[1.5, 1.8, 1.8]} position={[5.8, 1.2, 0]} color={C.yellow} />
+    </group>
+  );
+}
+
 const MODEL_COMPONENTS: Record<string, ComponentType> = {
   open_pit: OpenPitModel,
   concentrator: ConcentratorModel,
@@ -717,6 +941,18 @@ const MODEL_COMPONENTS: Record<string, ComponentType> = {
   haul_truck: () => <HaulTruckModel />,
   electric_shovel: ElectricShovelModel,
   drill_rig: DrillRigModel,
+  secondary_crusher: SecondaryCrusherModel,
+  conveyor_belt: ConveyorBeltModel,
+  milling_sag: MillingSagModel,
+  sag_mill: SagMillModel,
+  milling_ball: MillingBallModel,
+  ball_mill: BallMillModel,
+  flotation: FlotationModel,
+  flotation_bank: FlotationBankModel,
+  thickener: ThickenerModel,
+  thickener_tank: ThickenerTankModel,
+  filter_press: FilterPressModel,
+  filter_press_unit: FilterPressUnitModel,
 };
 
 export function InstallationModel({ modelKey }: { modelKey: string }) {

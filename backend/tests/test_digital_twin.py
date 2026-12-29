@@ -20,6 +20,18 @@ ALL_MODEL_KEYS = {
     "substation",
     "water_plant",
     "loadout",
+    "secondary_crusher",
+    "conveyor_belt",
+    "milling_sag",
+    "sag_mill",
+    "milling_ball",
+    "ball_mill",
+    "flotation",
+    "flotation_bank",
+    "thickener",
+    "thickener_tank",
+    "filter_press",
+    "filter_press_unit",
 }
 
 
@@ -60,12 +72,12 @@ def test_scene_returns_layers_installations_and_camera(client: TestClient, auth_
     assert [layer["sort_order"] for layer in layers] == sorted(layer["sort_order"] for layer in layers)
 
 
-def test_scene_has_17_installations_with_known_models_and_layers(
+def test_scene_has_29_installations_with_known_models_and_layers(
     client: TestClient, auth_headers: dict[str, str]
 ):
     body = client.get(f"{API}/digital-twin/scene", headers=auth_headers).json()
     installations = body["installations"]
-    assert len(installations) == 17
+    assert len(installations) == 29
     assert {inst["model_key"] for inst in installations} == ALL_MODEL_KEYS
     layer_codes = {layer["code"] for layer in body["layers"]}
     codes = set()
@@ -91,6 +103,81 @@ def test_scene_has_17_installations_with_known_models_and_layers(
     for code in ("INST-BOT-01", "INST-CAMP-01", "INST-LAB-01"):
         assert by_code[code]["status_kind"] == "sin_datos"
         assert by_code[code]["status_label"] == "Sin datos"
+
+
+def test_scene_exposes_four_level_hierarchy_and_gerencia_metadata(
+    client: TestClient, auth_headers: dict[str, str]
+):
+    body = client.get(f"{API}/digital-twin/scene", headers=auth_headers).json()
+    installations = body["installations"]
+    by_code = {inst["code"]: inst for inst in installations}
+
+    assert len(body["gerencias"]) == 11
+    assert all(item["installation_count"] >= 0 for item in body["gerencias"])
+    assert sum(item["installation_count"] for item in body["gerencias"]) == 29
+
+    assert {inst["level"] for inst in installations} == {2, 3, 4}
+    assert sum(1 for inst in installations if inst["level"] == 2) == 17
+    assert sum(1 for inst in installations if inst["level"] == 3) == 6
+    assert sum(1 for inst in installations if inst["level"] == 4) == 6
+
+    assert by_code["INST-PLANTA-01"]["parent_code"] is None
+    assert by_code["INST-PLANTA-01"]["level"] == 2
+    assert by_code["INST-PLANTA-01"]["gerencia_code"] == "GER-OPS"
+    assert by_code["INST-PLANTA-01"]["gerencia_name"]
+
+    assert by_code["INST-CHAN-SEC-01"]["parent_code"] == "INST-PLANTA-01"
+    assert by_code["INST-CHAN-SEC-01"]["level"] == 3
+    assert by_code["INST-FAJA-01"]["parent_code"] == "INST-CHAN-SEC-01"
+    assert by_code["INST-FAJA-01"]["level"] == 4
+    assert by_code["INST-MOL-SAG-01"]["parent_code"] == "INST-PLANTA-01"
+    assert by_code["INST-MOL-SAG-36-01"]["parent_code"] == "INST-MOL-SAG-01"
+    assert by_code["INST-MOL-SAG-36-01"]["level"] == 4
+    assert by_code["INST-MOL-SAG-36-01"]["status_kind"] == "alerta"
+    assert by_code["INST-FAJA-01"]["status_kind"] == "en_plan"
+    assert all(inst["model_asset_url"] is None for inst in installations)
+
+
+def test_installation_detail_returns_breadcrumb_children_and_child_assets(
+    client: TestClient, auth_headers: dict[str, str]
+):
+    parent = client.get(f"{API}/digital-twin/installations/INST-PLANTA-01", headers=auth_headers).json()
+    assert len(parent["children"]) == 6
+    assert {child["code"] for child in parent["children"]} == {
+        "INST-CHAN-SEC-01",
+        "INST-MOL-SAG-01",
+        "INST-MOL-BOL-01",
+        "INST-FLOT-01",
+        "INST-ESP-01",
+        "INST-FILT-01",
+    }
+    assert [item["level"] for item in parent["breadcrumb"]] == [1, 2]
+    assert parent["breadcrumb"][0]["kind"] == "unit"
+    assert parent["breadcrumb"][1]["installation_code"] == "INST-PLANTA-01"
+
+    sag_group = client.get(
+        f"{API}/digital-twin/installations/INST-MOL-SAG-01", headers=auth_headers
+    ).json()
+    assert sag_group["data_available"] is True
+    assert [child["code"] for child in sag_group["children"]] == ["INST-MOL-SAG-36-01"]
+    assert [item["level"] for item in sag_group["breadcrumb"]] == [1, 2, 3]
+
+    sag = client.get(
+        f"{API}/digital-twin/installations/INST-MOL-SAG-36-01", headers=auth_headers
+    ).json()
+    assert sag["data_available"] is True
+    assert sag["installation"]["level"] == 4
+    assert sag["installation"]["status_kind"] == "alerta"
+    assert [item["code"] for item in sag["breadcrumb"]] == [
+        "UMA-ANDES-360",
+        "INST-PLANTA-01",
+        "INST-MOL-SAG-01",
+        "INST-MOL-SAG-36-01",
+    ]
+    assert [item["level"] for item in sag["breadcrumb"]] == [1, 2, 3, 4]
+    assert sag["children"] == []
+    assert [asset["code"] for asset in sag["assets"]] == ["SAG-01"]
+    assert sag["assets"][0]["dataset"]["classification"] == "synthetic_demo"
 
 
 def test_installation_detail_with_data_includes_kpis_assets_and_datasets(

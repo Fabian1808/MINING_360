@@ -274,6 +274,12 @@ ASSETS: list[tuple] = [
     ("MOL-01", "Molino de bolas 1", "Molino de bolas", "INST-PLANTA-01", "PLA-MO", "operativo", "alta", 94.0, 6200, 298000, 310, 9.5),
     ("ESP-01", "Espesador de concentrado", "Espesador", "INST-PLANTA-01", "PLA-ES", "operativo", "media", 93.1, 5900, 172000, 240, 4.8),
     ("GEN-01", "Grupo electrógeno de emergencia", "Generador diésel", "INST-ELEC-01", "MAN-EL", "operativo", "media", 97.0, 410, 48000, 720, 4.0),
+    ("FAJA-01", "Faja transportadora CV-101", "Faja transportadora", "INST-FAJA-01", "PLA-CH", "operativo", "alta", 91.8, 5100, 142000, 210, 4.6),
+    ("SAG-01", "Molino SAG 36'", "Molino SAG", "INST-MOL-SAG-36-01", "PLA-MO", "en_mantenimiento", "alta", 87.4, 4300, 610000, 240, 12.5),
+    ("BOL-01", "Molino de bolas 24'", "Molino de bolas", "INST-MOL-BOL-24-01", "PLA-MO", "operativo", "alta", 93.2, 6020, 310000, 300, 8.8),
+    ("FLOT-01", "Banco de flotación rougher", "Celdas de flotación", "INST-FLOT-ROU-01", "PLA-FL", "operativo", "alta", 92.6, 5980, 205000, 260, 6.1),
+    ("ESP-02", "Espesador de concentrado 2", "Espesador", "INST-ESP-CONC-01", "PLA-ES", "operativo", "media", 94.0, 5900, 160000, 235, 4.5),
+    ("FILT-01", "Filtro prensa de concentrado", "Filtro prensa", "INST-FILT-PREN-01", "PLA-FI", "operativo", "alta", 90.5, 5400, 188000, 220, 5.8),
 ]
 
 # ---------------------------------------------------------------------------

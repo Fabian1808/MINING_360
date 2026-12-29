@@ -2,18 +2,26 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Boxes,
+  Building2,
   ChevronRight,
   Crosshair,
   Eye,
   EyeOff,
+  Filter,
   Layers,
   MapPin,
+  Network,
   RotateCcw,
   Tag,
   X,
 } from 'lucide-react';
 import { useApi } from '../hooks/useApi';
-import type { InstallationDetail, InstallationSummary, SceneResponse } from '../types';
+import type {
+  BreadcrumbItem,
+  InstallationDetail,
+  InstallationSummary,
+  SceneResponse,
+} from '../types';
 import {
   formatCurrencyUsd,
   formatDate,
@@ -57,6 +65,7 @@ function DetailPanel({
   onRetry,
   onFocus,
   onClose,
+  onSelectCode,
 }: {
   detail: InstallationDetail | null;
   loading: boolean;
@@ -64,6 +73,7 @@ function DetailPanel({
   onRetry: () => void;
   onFocus: () => void;
   onClose: () => void;
+  onSelectCode: (code: string) => void;
 }) {
   const [tab, setTab] = useState<DetailTab>('resumen');
 
@@ -92,6 +102,9 @@ function DetailPanel({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={inst.status_kind} label={inst.status_label} />
+              <span className="rounded-sm border border-brand/40 bg-brand/10 px-1.5 py-0.5 text-[0.62rem] font-medium text-brand-bright">
+                Nivel {inst.level} de 4
+              </span>
               <span className="font-mono text-[0.65rem] text-ink-400">{inst.code}</span>
             </div>
             <h2 className="headline mt-2 text-2xl leading-tight text-white">{inst.name}</h2>
@@ -101,6 +114,12 @@ function DetailPanel({
                 {detail.area_name}
               </Link>
             </p>
+            {inst.gerencia_name && (
+              <p className="mt-0.5 text-[0.68rem] text-ink-400">
+                {inst.gerencia_name}
+                {inst.parent_code ? ` · depende de ${inst.parent_code}` : ' · instalación raíz'}
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <button
@@ -166,6 +185,37 @@ function DetailPanel({
       <div className="scroll-area min-h-0 flex-1 p-4">
         {tab === 'resumen' && (
           <div className="space-y-3">
+            {detail.children.length > 0 && (
+              <div className="rounded-sm border border-brand/30 bg-brand/5 p-3">
+                <p className="eyebrow flex items-center gap-1.5">
+                  <Network className="h-3.5 w-3.5 text-brand" aria-hidden />
+                  Subinstalaciones ({detail.children.length})
+                </p>
+                <p className="mt-1 text-[0.68rem] text-ink-400">
+                  Desglose del nivel {detail.installation.level} al {detail.installation.level + 1}. Selecciona un
+                  componente para navegar la jerarquía.
+                </p>
+                <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                  {detail.children.map((child) => (
+                    <button
+                      key={child.code}
+                      type="button"
+                      onClick={() => onSelectCode(child.code)}
+                      className="flex min-w-0 items-center gap-2 rounded-sm border border-ink-700 bg-ink-950/60 px-2.5 py-2 text-left transition hover:border-brand hover:bg-ink-800"
+                    >
+                      <StatusDot status={child.status_kind} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-medium text-ink-100">{child.name}</span>
+                        <span className="block truncate font-mono text-[0.6rem] text-ink-400">
+                          {child.code} · nivel {child.level}
+                        </span>
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-500" aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {detail.kpis.length === 0 ? (
               <p className="rounded-sm border border-dashed border-ink-600 px-3 py-4 text-sm text-ink-400">
                 Sin indicadores asociados a esta instalación en el periodo de corte. No se estiman valores.
@@ -360,6 +410,7 @@ export function DigitalTwinPage() {
   const [activeLayers, setActiveLayers] = useState<Set<string>>(new Set());
   const [layersInitialized, setLayersInitialized] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
+  const [gerenciaFilter, setGerenciaFilter] = useState('');
   const [cameraGoal, setCameraGoal] = useState<CameraGoal>({ position: [92, 78, 122], target: [4, -6, 2], nonce: 0 });
   const nonceRef = useRef(0);
   const [glSupported] = useState<boolean>(() => webglAvailable());
@@ -399,6 +450,76 @@ export function DigitalTwinPage() {
     scene?.installations.forEach((inst) => map.set(inst.code, inst));
     return map;
   }, [scene]);
+
+  const filteredInstallations = useMemo(() => {
+    const list = scene?.installations ?? [];
+    if (!gerenciaFilter) return list;
+    return list.filter((inst) => inst.gerencia_code === gerenciaFilter);
+  }, [scene, gerenciaFilter]);
+
+  const orderedInstallations = useMemo(() => {
+    const list = [...filteredInstallations].sort((a, b) => a.code.localeCompare(b.code));
+    const codes = new Set(list.map((inst) => inst.code));
+    const childrenByParent = new Map<string | null, InstallationSummary[]>();
+    for (const inst of list) {
+      const parent = inst.parent_code && codes.has(inst.parent_code) ? inst.parent_code : null;
+      const bucket = childrenByParent.get(parent) ?? [];
+      bucket.push(inst);
+      childrenByParent.set(parent, bucket);
+    }
+    const ordered: InstallationSummary[] = [];
+    const visited = new Set<string>();
+    const walk = (parent: string | null) => {
+      for (const inst of childrenByParent.get(parent) ?? []) {
+        if (visited.has(inst.code)) continue;
+        visited.add(inst.code);
+        ordered.push(inst);
+        walk(inst.code);
+      }
+    };
+    walk(null);
+    return ordered;
+  }, [filteredInstallations]);
+
+  const selectedBreadcrumb = useMemo<BreadcrumbItem[]>(() => {
+    if (!scene) return [];
+    const byCode = new Map(scene.installations.map((inst) => [inst.code, inst]));
+    const chain: InstallationSummary[] = [];
+    let cursor = selectedCode ? byCode.get(selectedCode) : null;
+    const seen = new Set<string>();
+    while (cursor && !seen.has(cursor.code)) {
+      seen.add(cursor.code);
+      chain.push(cursor);
+      cursor = cursor.parent_code ? byCode.get(cursor.parent_code) ?? null : null;
+    }
+    chain.reverse();
+    const items: BreadcrumbItem[] = [
+      {
+        level: 1,
+        kind: 'unit',
+        code: scene.unit_code,
+        name: scene.unit_name,
+        installation_code: null,
+        status_kind: null,
+      },
+    ];
+    chain.forEach((inst, index) => {
+      items.push({
+        level: index + 2,
+        kind: 'installation',
+        code: inst.code,
+        name: inst.name,
+        installation_code: inst.code,
+        status_kind: inst.status_kind,
+      });
+    });
+    return items;
+  }, [scene, selectedCode]);
+
+  const visibleScene = useMemo(
+    () => (scene ? { ...scene, installations: filteredInstallations } : null),
+    [scene, filteredInstallations],
+  );
 
   const focusInstallation = useCallback(
     (inst: InstallationSummary) => {
@@ -468,11 +589,11 @@ export function DigitalTwinPage() {
 
   if (loading && !scene) return <LoadingState label="Cargando gemelo digital…" />;
   if (error && !scene) return <ErrorState message={error} onRetry={reload} />;
-  if (!scene) return null;
+  if (!scene || !visibleScene) return null;
 
   const physicalLayers = scene.layers.filter((layer) => layer.kind === 'physical');
   const insightLayers = scene.layers.filter((layer) => layer.kind === 'insight');
-  const visibleCount = scene.installations.filter((inst) => activeLayers.has(primaryLayerFor(inst, scene.layers))).length;
+  const visibleCount = filteredInstallations.filter((inst) => activeLayers.has(primaryLayerFor(inst, scene.layers))).length;
   const selectedInst = selectedCode ? installationsByCode.get(selectedCode) ?? null : null;
 
   return (
@@ -493,6 +614,87 @@ export function DigitalTwinPage() {
         </div>
       </header>
 
+      <section className="panel flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-xs text-ink-300">
+            <Filter className="h-3.5 w-3.5 text-brand" aria-hidden />
+            <span className="text-[0.65rem] uppercase tracking-wide text-ink-400">Filtro por gerencia</span>
+            <select
+              aria-label="Filtro por gerencia"
+              value={gerenciaFilter}
+              onChange={(event) => setGerenciaFilter(event.target.value)}
+              className="rounded-sm border border-ink-600 bg-ink-900 px-2 py-1.5 text-xs text-ink-100 focus:border-brand focus:outline-none"
+            >
+              <option value="">Todas las gerencias ({scene.installations.length})</option>
+              {scene.gerencias.map((gerencia) => (
+                <option key={gerencia.code} value={gerencia.code}>
+                  {gerencia.short_name ?? gerencia.name} ({gerencia.installation_count})
+                </option>
+              ))}
+            </select>
+          </label>
+          {gerenciaFilter && (
+            <button
+              type="button"
+              onClick={() => setGerenciaFilter('')}
+              className="inline-flex items-center gap-1 rounded-sm border border-ink-600 px-2 py-1 text-[0.65rem] text-ink-300 transition hover:border-brand hover:text-white"
+            >
+              <X className="h-3 w-3" aria-hidden />
+              Limpiar filtro
+            </button>
+          )}
+          <span className="text-[0.68rem] text-ink-400">
+            {filteredInstallations.length} de {scene.installations.length} instalaciones en el filtro
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1.5 text-[0.68rem] text-ink-400">
+          <Network className="h-3.5 w-3.5 text-brand" aria-hidden />
+          Jerarquía de 4 niveles: Unidad → Instalación → Subinstalación → Componente
+        </span>
+      </section>
+
+      <nav aria-label="Migas de pan del gemelo digital" className="panel px-3 py-2">
+        <ol className="flex flex-wrap items-center gap-1 text-xs">
+          {selectedBreadcrumb.map((item, index) => {
+            const isCurrent =
+              item.kind === 'installation' && item.installation_code === selectedCode;
+            return (
+              <li key={`${item.kind}-${item.code}`} className="flex items-center gap-1">
+                {index > 0 && <ChevronRight className="h-3.5 w-3.5 text-ink-500" aria-hidden />}
+                {item.kind === 'unit' ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCode(null)}
+                    className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-ink-300 transition hover:bg-ink-800 hover:text-white"
+                  >
+                    <Building2 className="h-3.5 w-3.5 text-brand" aria-hidden />
+                    {item.name}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => item.installation_code && handleSelect(item.installation_code)}
+                    aria-current={isCurrent ? 'page' : undefined}
+                    className={`inline-flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 transition ${
+                      isCurrent
+                        ? 'bg-brand/15 font-medium text-brand-bright'
+                        : 'text-ink-200 hover:bg-ink-800 hover:text-white'
+                    }`}
+                  >
+                    {item.status_kind && <StatusDot status={item.status_kind} />}
+                    <span>{item.name}</span>
+                    <span className="font-mono text-[0.6rem] text-ink-400">N{item.level}</span>
+                  </button>
+                )}
+              </li>
+            );
+          })}
+          {!selectedCode && (
+            <li className="ml-1 text-[0.68rem] text-ink-500">· Vista general del gemelo digital</li>
+          )}
+        </ol>
+      </nav>
+
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]">
         {/* Visor 3D */}
         <section className="space-y-3">
@@ -505,7 +707,7 @@ export function DigitalTwinPage() {
                   }
                 >
                   <MineScene
-                    scene={scene}
+                    scene={visibleScene}
                     activeLayers={activeLayers}
                     showLabels={showLabels}
                     selectedCode={selectedCode}
@@ -577,7 +779,7 @@ export function DigitalTwinPage() {
               data-testid="visible-count"
               className="pointer-events-none absolute right-3 bottom-3 z-10 rounded-sm border border-ink-600/80 bg-ink-950/85 px-2.5 py-1.5 text-right text-[0.65rem] text-ink-300 backdrop-blur"
             >
-              <span className="num font-semibold text-ink-100">{visibleCount}</span> / {scene.installations.length} instalaciones visibles
+              <span className="num font-semibold text-ink-100">{visibleCount}</span> / {filteredInstallations.length} instalaciones visibles
             </div>
           </div>
 
@@ -598,6 +800,7 @@ export function DigitalTwinPage() {
               onRetry={detail.reload}
               onFocus={() => selectedInst && focusInstallation(selectedInst)}
               onClose={() => setSelectedCode(null)}
+              onSelectCode={(code) => handleSelect(code)}
             />
           ) : (
             <div className="scroll-area min-h-0 flex-1">
@@ -673,16 +876,20 @@ export function DigitalTwinPage() {
               </div>
 
               <div className="p-2">
-                <p className="eyebrow px-2 py-1.5">Instalaciones del gemelo digital</p>
+                <p className="eyebrow px-2 py-1.5">
+                  Instalaciones del gemelo digital ({orderedInstallations.length})
+                </p>
                 <ul className="space-y-0.5">
-                  {scene.installations.map((inst) => {
+                  {orderedInstallations.map((inst) => {
                     const hidden = !activeLayers.has(primaryLayerFor(inst, scene.layers));
+                    const indent = Math.max(0, Math.min(2, inst.level - 2)) * 14;
                     return (
                       <li key={inst.code}>
                         <button
                           type="button"
                           onClick={() => handleSelect(inst.code)}
-                          className={`flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left transition hover:bg-ink-800 ${
+                          style={{ paddingLeft: `${10 + indent}px` }}
+                          className={`flex w-full items-center gap-2.5 rounded-sm py-2 pr-2.5 text-left transition hover:bg-ink-800 ${
                             hidden ? 'opacity-45' : ''
                           }`}
                         >
@@ -690,7 +897,8 @@ export function DigitalTwinPage() {
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm text-ink-100">{inst.name}</span>
                             <span className="block truncate font-mono text-[0.62rem] text-ink-400">
-                              {inst.code} · {TYPE_LABELS[inst.installation_type] ?? inst.installation_type}
+                              {inst.code} · N{inst.level} ·{' '}
+                              {TYPE_LABELS[inst.installation_type] ?? inst.installation_type}
                             </span>
                           </span>
                           <span className="shrink-0 text-[0.62rem] font-medium" style={{ color: STATUS_META[inst.status_kind].color }}>

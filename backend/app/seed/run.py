@@ -91,7 +91,13 @@ from app.seed.content_history import (
     work_order_specs,
 )
 from app.seed.content_processes import STAGES, TRANSVERSAL_FLOWS
-from app.seed.content_twin import CAMERA_HOME, INSTALLATIONS, LAYERS
+from app.seed.content_twin import (
+    CAMERA_HOME,
+    INSTALLATIONS,
+    INSTALLATION_MODEL_ASSETS,
+    INSTALLATION_PARENTS,
+    LAYERS,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -218,6 +224,94 @@ def ensure_org_reference_data(db: Session) -> None:
     if changed:
         db.commit()
         logger.info("Datos de organización MINERA ANDES 360 sincronizados.")
+
+
+def ensure_digital_twin_hierarchy(db: Session) -> None:
+    """Backfill idempotente de la jerarquía 4 niveles y activos de planta.
+
+    - Inserta subinstalaciones/componentes faltantes de la planta concentradora.
+    - Activa `Installation.parent_id` según `INSTALLATION_PARENTS`.
+    - Inserta los activos de los nuevos equipos (`FAJA-01`, `SAG-01`, ...).
+    """
+    areas = {a.code: a for a in db.scalars(select(Area)).all()}
+    layers = {l.code: l for l in db.scalars(select(Layer)).all()}
+    datasets = {d.code: d for d in db.scalars(select(Dataset)).all()}
+    if not areas or not layers or "DS-DEMO-OPS-2026-12" not in datasets:
+        return
+    installations = {i.code: i for i in db.scalars(select(Installation)).all()}
+    changed = False
+
+    for code, name, itype, area_code, model_key, x, y, z, rot, scale, layer_codes, desc in INSTALLATIONS:
+        if code in installations:
+            continue
+        area = areas.get(area_code)
+        if area is None:
+            continue
+        inst = Installation(
+            code=code,
+            name=name,
+            description=desc,
+            installation_type=itype,
+            area_id=area.id,
+            local_x=x,
+            local_y=y,
+            local_z=z,
+            rotation_y=rot,
+            scale=scale,
+            model_key=model_key,
+            geom=WKTElement(f"POINT({500000 + x * 10} {8500000 + z * 10})", srid=32718),
+            extra={
+                "scene": "DEMO-CU-OPENPIT",
+                "area_code": area_code,
+                "model_asset_url": INSTALLATION_MODEL_ASSETS.get(code),
+            },
+            dataset_id=datasets["DS-DEMO-OPS-2026-12"].id,
+        )
+        inst.layers = [layers[lc] for lc in layer_codes if lc in layers]
+        db.add(inst)
+        db.flush()
+        installations[code] = inst
+        changed = True
+
+    for code, parent_code in INSTALLATION_PARENTS.items():
+        if parent_code is None:
+            continue
+        inst = installations.get(code)
+        parent = installations.get(parent_code)
+        if inst and parent and inst.parent_id != parent.id:
+            inst.parent_id = parent.id
+            changed = True
+
+    assets = {a.code for a in db.scalars(select(Asset)).all()}
+    for code, name, atype, inst_code, area_code, status, crit, avail, hours, cost, mtbf, mttr in ASSETS:
+        if code in assets:
+            continue
+        inst = installations.get(inst_code)
+        area = areas.get(area_code)
+        if inst is None or area is None:
+            continue
+        db.add(
+            Asset(
+                code=code,
+                name=name,
+                asset_type=atype,
+                installation_id=inst.id,
+                area_id=area.id,
+                status=status,
+                criticality=crit,
+                availability_pct=avail,
+                operating_hours_ytd=hours,
+                maintenance_cost_ytd=cost,
+                mtbf_hours=mtbf,
+                mttr_hours=mttr,
+                dataset_id=datasets["DS-DEMO-MNT-2026-12"].id,
+            )
+        )
+        changed = True
+
+    if changed:
+        db.commit()
+        logger.info("Jerarquía del gemelo digital sincronizada (%s instalaciones).", len(installations))
 
 
 def _operational_maps(db: Session) -> dict:
@@ -619,6 +713,7 @@ def seed_all(db: Session) -> bool:
     existing = db.scalar(select(func.count()).select_from(Company))
     if existing:
         ensure_org_reference_data(db)
+        ensure_digital_twin_hierarchy(db)
         ensure_operational_data(db)
         logger.info("Semilla base omitida: la base ya contiene información.")
         return False
@@ -758,13 +853,20 @@ def seed_all(db: Session) -> bool:
             area_id=area_map[area_code].id, local_x=x, local_y=y, local_z=z,
             rotation_y=rot, scale=scale, model_key=model_key,
             geom=WKTElement(f"POINT({500000 + x * 10} {8500000 + z * 10})", srid=32718),
-            extra={"scene": "DEMO-CU-OPENPIT", "area_code": area_code},
+            extra={
+                "scene": "DEMO-CU-OPENPIT",
+                "area_code": area_code,
+                "model_asset_url": INSTALLATION_MODEL_ASSETS.get(code),
+            },
             dataset_id=dataset_map["DS-DEMO-OPS-2026-12"].id,
         )
         inst.layers = [layer_map[lc] for lc in layer_codes]
         db.add(inst)
         db.flush()
         installation_map[code] = inst
+    for code, parent_code in INSTALLATION_PARENTS.items():
+        if parent_code:
+            installation_map[code].parent_id = installation_map[parent_code].id
 
     # --- KPI + observaciones ---
     for spec in KPI_DEFINITIONS:

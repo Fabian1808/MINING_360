@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Html, OrbitControls } from '@react-three/drei';
+import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { CameraHome, InstallationSummary, LayerRead, SceneResponse } from '../types';
@@ -56,7 +56,25 @@ export const PRIMARY_LAYER: Record<string, string> = {
   haul_truck: 'transporte',
   drill_rig: 'equipos',
   electric_shovel: 'equipos',
+  secondary_crusher: 'produccion',
+  conveyor_belt: 'transporte',
+  milling_sag: 'produccion',
+  sag_mill: 'produccion',
+  milling_ball: 'produccion',
+  ball_mill: 'produccion',
+  flotation: 'produccion',
+  flotation_bank: 'produccion',
+  thickener: 'produccion',
+  thickener_tank: 'produccion',
+  filter_press: 'produccion',
+  filter_press_unit: 'produccion',
 };
+
+function GltfModel({ url }: { url: string }) {
+  const gltf = useGLTF(url);
+  const object = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
+  return <primitive object={object} />;
+}
 
 export function primaryLayerFor(inst: InstallationSummary, layers: LayerRead[]): string {
   const mapped = PRIMARY_LAYER[inst.model_key];
@@ -285,7 +303,17 @@ function HaulFleet({ visible }: { visible: boolean }) {
 /* Instalación seleccionable                                           */
 /* ------------------------------------------------------------------ */
 
-function StatusRing({ radius, color, pulsing = false }: { radius: number; color: string; pulsing?: boolean }) {
+function StatusRing({
+  radius,
+  color,
+  pulsing = false,
+  opacity = 0.7,
+}: {
+  radius: number;
+  color: string;
+  pulsing?: boolean;
+  opacity?: number;
+}) {
   const ring = useRef<THREE.Mesh | null>(null);
   useFrame(({ clock }) => {
     if (!ring.current || !pulsing) return;
@@ -295,7 +323,13 @@ function StatusRing({ radius, color, pulsing = false }: { radius: number; color:
   return (
     <mesh ref={ring} rotation-x={-Math.PI / 2} position-y={0.16}>
       <ringGeometry args={[radius, radius + 0.9, 64]} />
-      <meshBasicMaterial color={color} transparent opacity={pulsing ? 0.95 : 0.7} side={THREE.DoubleSide} depthWrite={false} />
+      <meshBasicMaterial
+        color={color}
+        transparent
+        opacity={pulsing ? 0.95 : opacity}
+        side={THREE.DoubleSide}
+        depthWrite={false}
+      />
     </mesh>
   );
 }
@@ -351,9 +385,19 @@ function InstallationNode({
       onPointerOver={handleOver}
       onPointerOut={handleOut}
     >
-      <InstallationModel modelKey={inst.model_key} />
-      {selected && <StatusRing radius={ringRadius} color="#ff5500" pulsing />}
-      {hovered && !selected && <StatusRing radius={ringRadius} color="#ffffff" />}
+      {inst.model_asset_url ? (
+        <Suspense fallback={<InstallationModel modelKey={inst.model_key} />}>
+          <GltfModel url={inst.model_asset_url} />
+        </Suspense>
+      ) : (
+        <InstallationModel modelKey={inst.model_key} />
+      )}
+      <StatusRing
+        radius={ringRadius}
+        color={selected ? '#ff5500' : hovered ? '#ffffff' : statusColor}
+        pulsing={selected}
+        opacity={selected || hovered ? 0.9 : 0.32}
+      />
 
       {(active || (showLabels && !selected && !hovered) || insightLayers.length > 0) && (
         <Html

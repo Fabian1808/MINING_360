@@ -237,6 +237,11 @@ def installation_summary(
     area_code: str,
     area_name: str,
     health: str,
+    parent_code: str | None = None,
+    level: int = 2,
+    gerencia_code: str | None = None,
+    gerencia_name: str | None = None,
+    model_asset_url: str | None = None,
 ) -> dict:
     layer_codes = sorted(layer.code for layer in install.layers)
     labels = {
@@ -253,6 +258,11 @@ def installation_summary(
         "model_key": install.model_key,
         "area_code": area_code,
         "area_name": area_name,
+        "parent_code": parent_code,
+        "level": level,
+        "gerencia_code": gerencia_code,
+        "gerencia_name": gerencia_name,
+        "model_asset_url": model_asset_url,
         "local_x": install.local_x,
         "local_y": install.local_y,
         "local_z": install.local_z,

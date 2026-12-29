@@ -22,6 +22,11 @@ class InstallationSummary(BaseModel):
     model_key: str
     area_code: str
     area_name: str
+    parent_code: str | None = None
+    level: int = 2
+    gerencia_code: str | None = None
+    gerencia_name: str | None = None
+    model_asset_url: str | None = None
     local_x: float
     local_y: float
     local_z: float
@@ -31,6 +36,22 @@ class InstallationSummary(BaseModel):
     status: str
     status_label: str
     status_kind: Literal["en_plan", "alerta", "critico", "sin_datos"]
+
+
+class GerenciaBrief(BaseModel):
+    code: str
+    name: str
+    short_name: str | None = None
+    installation_count: int = 0
+
+
+class BreadcrumbItem(BaseModel):
+    level: int
+    kind: Literal["unit", "installation"]
+    code: str
+    name: str
+    installation_code: str | None = None
+    status_kind: Literal["en_plan", "alerta", "critico", "sin_datos"] | None = None
 
 
 class AssetRead(BaseModel):
@@ -110,6 +131,8 @@ class InstallationDetail(BaseModel):
     area_code: str
     area_name: str
     area_domain_code: str
+    breadcrumb: list[BreadcrumbItem] = []
+    children: list[InstallationSummary] = []
     layers: list[LayerRead]
     kpis: list[KpiRead]
     assets: list[AssetRead]
@@ -139,4 +162,5 @@ class SceneResponse(BaseModel):
     data_banner: str
     camera_home: CameraHome
     layers: list[LayerRead]
+    gerencias: list[GerenciaBrief] = []
     installations: list[InstallationSummary]

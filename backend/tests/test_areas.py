@@ -111,7 +111,11 @@ def test_area_detail_links_subarea_with_process_stage_and_installation(
     assert body["area"]["code"] == "PLA-CH"
     assert [ancestor["code"] for ancestor in body["path"]] == ["PLA-PRO", "PLA-CH"]
     assert [stage["code"] for stage in body["process_stages"]] == ["CHA"]
-    assert [inst["code"] for inst in body["installations"]] == ["INST-CHAN-01"]
+    assert [inst["code"] for inst in body["installations"]] == [
+        "INST-CHAN-01",
+        "INST-CHAN-SEC-01",
+        "INST-FAJA-01",
+    ]
     assert len(body["kpis"]) == 1
     assert body["kpis"][0]["dataset"]["classification"] == "synthetic_demo"
 

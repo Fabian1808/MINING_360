@@ -9,14 +9,18 @@ from app.models import (
     Asset,
     Contract,
     Dataset,
+    Gerencia,
     HseIncident,
     Installation,
+    Layer,
     Material,
     MiningUnit,
     Project,
     User,
 )
 from app.schemas.digital_twin import (
+    BreadcrumbItem,
+    GerenciaBrief,
     InstallationDetail,
     InstallationSummary,
     LayerRead,
@@ -64,24 +68,118 @@ def _layers(inst: Installation) -> list[LayerRead]:
     ]
 
 
-def _summaries(db: DbSession, installations: list[Installation]):
-    all_kpis = evaluate_kpis(db)
-    health_by_inst: dict[str, str] = {}
+def _load_all_installations(db: DbSession) -> list[Installation]:
+    return list(
+        db.scalars(
+            select(Installation)
+            .options(joinedload(Installation.area), selectinload(Installation.layers))
+            .order_by(Installation.code)
+        )
+        .unique()
+        .all()
+    )
+
+
+def _hierarchy(installations: list[Installation]) -> tuple[dict[str, str | None], dict[str, int]]:
+    by_id = {inst.id: inst for inst in installations}
+    parent_code: dict[str, str | None] = {}
     for inst in installations:
-        statuses = [
+        parent = by_id.get(inst.parent_id) if inst.parent_id else None
+        parent_code[inst.code] = parent.code if parent else None
+
+    levels: dict[str, int] = {}
+
+    def resolve(code: str, trail: set[str] | None = None) -> int:
+        if code in levels:
+            return levels[code]
+        trail = set() if trail is None else trail
+        if code in trail:
+            levels[code] = 2
+            return 2
+        trail.add(code)
+        parent = parent_code.get(code)
+        level = 2 if parent is None else min(4, resolve(parent, trail) + 1)
+        levels[code] = level
+        return level
+
+    for inst in installations:
+        resolve(inst.code)
+    return parent_code, levels
+
+
+def _asset_statuses(db: DbSession) -> dict[str, list[str]]:
+    grouped: dict[str, list[str]] = {}
+    rows = db.execute(select(Asset.installation_id, Asset.status)).all()
+    for installation_id, status in rows:
+        value = status.value if hasattr(status, "value") else str(status)
+        grouped.setdefault(installation_id, []).append(value)
+    return grouped
+
+
+def _health_from_assets(statuses: list[str]) -> str:
+    if any(status == "fuera_de_servicio" for status in statuses):
+        return "critico"
+    if any(status == "en_mantenimiento" for status in statuses):
+        return "alerta"
+    return "en_plan" if statuses else "sin_datos"
+
+
+def _build_summaries(
+    db: DbSession,
+    installations: list[Installation],
+    *,
+    all_installations: list[Installation] | None = None,
+) -> list[InstallationSummary]:
+    universe = all_installations if all_installations is not None else installations
+    parent_code, levels = _hierarchy(universe)
+    all_kpis = evaluate_kpis(db)
+    gerencia_names = {g.code: g.name for g in db.scalars(select(Gerencia)).all()}
+    asset_statuses = _asset_statuses(db)
+
+    result: list[InstallationSummary] = []
+    for inst in installations:
+        kpi_statuses = [
             k.status
             for k in all_kpis
             if k.installation_code == inst.code and k.value is not None
         ]
-        health_by_inst[inst.code] = worst_status(statuses)
-    return [
-        org_service.installation_summary(
-            inst,
-            area_code=inst.area.code,
-            area_name=inst.area.name,
-            health=health_by_inst[inst.code],
+        if kpi_statuses:
+            health = worst_status(kpi_statuses)
+        else:
+            health = _health_from_assets(asset_statuses.get(inst.id, []))
+        gerencia_code = inst.area.gerencia_code
+        extra = inst.extra if isinstance(inst.extra, dict) else {}
+        result.append(
+            InstallationSummary(
+                **org_service.installation_summary(
+                    inst,
+                    area_code=inst.area.code,
+                    area_name=inst.area.name,
+                    health=health,
+                    parent_code=parent_code.get(inst.code),
+                    level=levels.get(inst.code, 2),
+                    gerencia_code=gerencia_code,
+                    gerencia_name=gerencia_names.get(gerencia_code) if gerencia_code else None,
+                    model_asset_url=extra.get("model_asset_url"),
+                )
+            )
         )
-        for inst in installations
+    return result
+
+
+def _gerencia_briefs(db: DbSession, installations: list[Installation]) -> list[GerenciaBrief]:
+    counts: dict[str | None, int] = {}
+    for inst in installations:
+        counts[inst.area.gerencia_code] = counts.get(inst.area.gerencia_code, 0) + 1
+    rows = db.scalars(select(Gerencia).order_by(Gerencia.sort_order, Gerencia.code)).all()
+    return [
+        GerenciaBrief(
+            code=g.code,
+            name=g.name,
+            short_name=g.short_name,
+            installation_count=counts.get(g.code, 0),
+        )
+        for g in rows
     ]
 
 
@@ -90,15 +188,9 @@ def scene(db: DbSession, _user: DigitalTwinReader) -> SceneResponse:
     unit = db.scalar(select(MiningUnit).limit(1))
     if unit is None:
         raise HTTPException(status_code=503, detail="La unidad minera no está inicializada.")
-    from app.models import Layer
-
     layers = db.scalars(select(Layer).order_by(Layer.sort_order)).all()
-    installations = db.scalars(
-        select(Installation)
-        .options(joinedload(Installation.area), selectinload(Installation.layers))
-        .order_by(Installation.code)
-    ).unique().all()
-    summaries = [InstallationSummary(**s) for s in _summaries(db, list(installations))]
+    installations = _load_all_installations(db)
+    summaries = _build_summaries(db, installations)
     return SceneResponse(
         scene_code=SCENE_CODE,
         scene_name=unit.name,
@@ -120,6 +212,7 @@ def scene(db: DbSession, _user: DigitalTwinReader) -> SceneResponse:
             )
             for layer in layers
         ],
+        gerencias=_gerencia_briefs(db, installations),
         installations=summaries,
     )
 
@@ -139,6 +232,44 @@ def installation_detail(code: str, db: DbSession, _user: DigitalTwinReader) -> I
     domains, areas, area_by_id, domain_names = load_area_context(db)
     child_area_ids = [a.id for a in areas if a.parent_id == area.id]
     incident_area_ids = [area.id, *child_area_ids]
+
+    all_installations = _load_all_installations(db)
+    summaries = _build_summaries(db, all_installations)
+    summary_by_code = {item.code: item for item in summaries}
+    by_id = {item.id: item for item in all_installations}
+    summary = summary_by_code[inst.code]
+    children = [item for item in summaries if item.parent_code == code]
+    children.sort(key=lambda item: (item.level, item.code))
+
+    chain: list[Installation] = []
+    cursor: Installation | None = inst
+    while cursor is not None:
+        chain.append(cursor)
+        cursor = by_id.get(cursor.parent_id) if cursor.parent_id else None
+    chain.reverse()
+    unit = db.scalar(select(MiningUnit).limit(1))
+    breadcrumb = [
+        BreadcrumbItem(
+            level=1,
+            kind="unit",
+            code=unit.code if unit else "UNIDAD",
+            name=unit.name if unit else "Unidad Minera",
+            installation_code=None,
+            status_kind=None,
+        )
+    ]
+    for idx, node in enumerate(chain, start=2):
+        node_summary = summary_by_code[node.code]
+        breadcrumb.append(
+            BreadcrumbItem(
+                level=idx,
+                kind="installation",
+                code=node.code,
+                name=node.name,
+                installation_code=node.code,
+                status_kind=node_summary.status_kind,
+            )
+        )
 
     kpis = evaluate_kpis(db, installation_id=inst.id)
     assets = db.scalars(
@@ -182,15 +313,15 @@ def installation_detail(code: str, db: DbSession, _user: DigitalTwinReader) -> I
         if ref:
             dataset_refs[ref.code] = ref
 
-    statuses = [k.status for k in kpis if k.value is not None]
-    status = worst_status(statuses)
-    summary = InstallationSummary(
-        **org_service.installation_summary(
-            inst, area_code=area.code, area_name=area.name, health=status
-        )
+    has_data = bool(
+        kpis
+        or asset_reads
+        or material_reads
+        or contract_reads
+        or project_reads
+        or incident_reads
+        or children
     )
-
-    has_data = bool(statuses or asset_reads or material_reads or contract_reads or project_reads or incident_reads)
     note = (
         "La instalación tiene registros operativos, activos o indicadores trazables en el periodo de corte."
         if has_data
@@ -203,6 +334,8 @@ def installation_detail(code: str, db: DbSession, _user: DigitalTwinReader) -> I
         area_code=area.code,
         area_name=area.name,
         area_domain_code=area.domain_code,
+        breadcrumb=breadcrumb,
+        children=children,
         layers=_layers(inst),
         kpis=kpis,
         assets=asset_reads,

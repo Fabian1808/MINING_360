@@ -261,6 +261,11 @@ export interface InstallationSummary {
   model_key: string;
   area_code: string;
   area_name: string;
+  parent_code: string | null;
+  level: number;
+  gerencia_code: string | null;
+  gerencia_name: string | null;
+  model_asset_url: string | null;
   local_x: number;
   local_y: number;
   local_z: number;
@@ -347,7 +352,24 @@ export interface SceneResponse {
   data_banner: string;
   camera_home: CameraHome;
   layers: LayerRead[];
+  gerencias: GerenciaBrief[];
   installations: InstallationSummary[];
+}
+
+export interface GerenciaBrief {
+  code: string;
+  name: string;
+  short_name: string | null;
+  installation_count: number;
+}
+
+export interface BreadcrumbItem {
+  level: number;
+  kind: 'unit' | 'installation';
+  code: string;
+  name: string;
+  installation_code: string | null;
+  status_kind: KpiStatus | null;
 }
 
 export interface InstallationDetail {
@@ -355,6 +377,8 @@ export interface InstallationDetail {
   area_code: string;
   area_name: string;
   area_domain_code: string;
+  breadcrumb: BreadcrumbItem[];
+  children: InstallationSummary[];
   layers: LayerRead[];
   kpis: KpiRead[];
   assets: AssetRead[];
