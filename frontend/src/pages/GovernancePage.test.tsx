@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { GovernancePage } from './GovernancePage';
 import { governanceFixture } from '../test/fixtures';
 
@@ -17,9 +18,14 @@ vi.mock('../hooks/useApi', () => ({ useApi: (path: string | null) => state.useAp
 describe('GovernancePage', () => {
   it('declara con transparencia que no existen datasets reales cargados', () => {
     state.useApi = () => ({ data: governanceFixture, loading: false, error: null, reload: () => {} });
-    render(<GovernancePage />);
+    render(
+      <MemoryRouter>
+        <GovernancePage />
+      </MemoryRouter>,
+    );
 
     expect(screen.getByRole('heading', { name: 'Gobierno de Datos' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Abrir Centro de Datos/ })).toHaveAttribute('href', '/data-center');
     expect(screen.getByText('0 datasets públicos reales cargados')).toBeInTheDocument();
     expect(screen.getByText('1 datasets sintéticos de demostración')).toBeInTheDocument();
     expect(screen.getByText(/Transparencia de datos:/)).toBeInTheDocument();
@@ -41,7 +47,11 @@ describe('GovernancePage', () => {
   it('muestra error con botón de reintento', () => {
     const reload = vi.fn();
     state.useApi = () => ({ data: null, loading: false, error: 'No autorizado', reload });
-    render(<GovernancePage />);
+    render(
+      <MemoryRouter>
+        <GovernancePage />
+      </MemoryRouter>,
+    );
     expect(screen.getByText('No autorizado')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Reintentar/i })).toBeInTheDocument();
   });
