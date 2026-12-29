@@ -31,7 +31,7 @@ const listFixture: GerenciaListResponse = {
       code: 'GER-MNT',
       name: 'Gerencia de Mantenimiento',
       short_name: 'Mantenimiento',
-      description: 'Activos y confiabilidad',
+      description: null,
       mission: null,
       sort_order: 2,
       headcount: 18,
