@@ -1,12 +1,24 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  ClipboardCheck,
-  Database,
   BarChart3,
+  Building2,
+  ChevronDown,
+  ClipboardCheck,
+  Compass,
+  Cpu,
+  Database,
+  Factory,
+  Handshake,
+  Landmark,
+  Leaf,
+  Truck,
+  Wrench,
+
   FlaskConical,
   Gauge,
   LoaderCircle,
+  Users,
   Lock,
   LogOut,
   Map,
@@ -42,6 +54,91 @@ const NAV_ITEMS: Array<{
   { to: '/governance', label: 'Gobierno de Datos', short: 'Gobernanza', icon: Database, end: false, permission: PERMISSIONS.governanceRead },
   { to: '/users', label: 'Usuarios', short: 'Usuarios', icon: UserRound, end: false, permission: PERMISSIONS.usersManage },
 ];
+
+
+const GERENCIA_NAV: Array<{
+  code: string;
+  label: string;
+  icon: typeof Gauge;
+}> = [
+  { code: 'GER-OPS', label: 'Operaciones', icon: Factory },
+  { code: 'GER-MNT', label: 'Mantenimiento', icon: Wrench },
+  { code: 'GER-LOG', label: 'Logística', icon: Truck },
+  { code: 'GER-FIN', label: 'Finanzas', icon: Landmark },
+  { code: 'GER-RRHH', label: 'Recursos Humanos', icon: Users },
+  { code: 'GER-SSO', label: 'Seguridad y Salud', icon: ShieldCheck },
+  { code: 'GER-MA', label: 'Medio Ambiente', icon: Leaf },
+  { code: 'GER-TI', label: 'Tecnología', icon: Cpu },
+  { code: 'GER-PRY', label: 'Proyectos e Ingeniería', icon: Compass },
+  { code: 'GER-COM', label: 'Comercial', icon: Handshake },
+];
+
+function GerenciasNav({ user, onNavigate }: { user: User | null; onNavigate?: () => void }) {
+  const location = useLocation();
+  const isSection = location.pathname === '/gerencias' || location.pathname.startsWith('/gerencias/');
+  const [open, setOpen] = useState(isSection);
+  useEffect(() => {
+    if (isSection) setOpen(true);
+  }, [isSection]);
+  if (!can(user, PERMISSIONS.gerenciasRead)) return null;
+  return (
+    <div className="mt-4 border-t border-ink-800 pt-4">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink-400 transition hover:text-ink-100"
+      >
+        <Building2 className="h-3.5 w-3.5 text-brand" aria-hidden />
+        <span className="flex-1">Gerencias</span>
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      {open && (
+        <ul className="mt-1 space-y-0.5" aria-label="Módulos por gerencia">
+          <li>
+            <NavLink
+              to="/gerencias"
+              end
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `block rounded-sm px-3 py-1.5 text-xs transition ${
+                  isActive ? 'bg-brand/10 text-white' : 'text-ink-400 hover:bg-ink-800 hover:text-ink-100'
+                }`
+              }
+            >
+              Vista general
+            </NavLink>
+          </li>
+          {GERENCIA_NAV.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li key={item.code}>
+                <NavLink
+                  to={`/gerencias/${item.code}`}
+                  onClick={onNavigate}
+                  className={({ isActive }) =>
+                    `group flex items-center gap-2 rounded-sm border-l-2 py-1.5 pl-3 pr-2 text-xs transition ${
+                      isActive
+                        ? 'border-brand bg-brand/10 text-white'
+                        : 'border-transparent text-ink-300 hover:border-ink-500 hover:bg-ink-800 hover:text-ink-100'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-brand' : 'text-ink-400 group-hover:text-ink-200'}`} aria-hidden />
+                      <span className="truncate">{item.label}</span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 function visibleNavItems(user: User | null) {
   return NAV_ITEMS.filter((item) => can(user, item.permission));
@@ -116,6 +213,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             );
           })}
         </ul>
+
+        <GerenciasNav user={user} onNavigate={onNavigate} />
 
         <div className="mt-6 rounded-sm border border-ink-700 bg-ink-900/70 p-3">
           <p className="eyebrow mb-1.5 flex items-center gap-1.5">

@@ -106,6 +106,8 @@ def test_protected_endpoints_require_authentication(client: TestClient):
         f"{API}/digital-twin/installations/INST-PLANTA-01",
         f"{API}/processes/value-chain",
         f"{API}/governance/overview",
+        f"{API}/gerencias",
+        f"{API}/gerencias/GER-OPS",
         f"{API}/search?q=planta",
     ]
     for path in protected:
@@ -127,6 +129,7 @@ ALL_PERMISSIONS = [
     "processes:read",
     "governance:read",
     "search:read",
+    "gerencias:read",
     "etl:manage",
     "scenarios:read",
     "scenarios:write",
@@ -170,7 +173,12 @@ def test_login_and_me_expose_role_permissions(client: TestClient, auth_headers: 
 
 def test_operaciones_cannot_access_executive_or_governance(client: TestClient):
     headers = _headers_for(client, "operaciones@mining360.demo", "Mining360!Ops")
-    for path in (f"{API}/executive/overview", f"{API}/governance/overview"):
+    for path in (
+        f"{API}/executive/overview",
+        f"{API}/governance/overview",
+        f"{API}/gerencias",
+        f"{API}/gerencias/GER-OPS",
+    ):
         response = client.get(path, headers=headers)
         assert response.status_code == 403, path
         assert response.json()["detail"] == "No tienes permisos para acceder a esta sección."
@@ -213,6 +221,8 @@ def test_admin_ejecutivo_and_analista_can_access_all_modules(client: TestClient)
         f"{API}/digital-twin/installations/INST-PLANTA-01",
         f"{API}/processes/value-chain",
         f"{API}/governance/overview",
+        f"{API}/gerencias",
+        f"{API}/gerencias/GER-OPS",
         f"{API}/search?q=planta",
     ]
     for email, password in accounts:
@@ -227,6 +237,7 @@ def test_admin_ejecutivo_and_analista_can_access_all_modules(client: TestClient)
             "processes:read",
             "governance:read",
             "search:read",
+            "gerencias:read",
         ):
             assert required in perms, (email, required)
         for path in modules:

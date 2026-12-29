@@ -965,3 +965,95 @@ export interface ControlCenterResponse {
   monthly_production: ControlMonthlyPoint[];
   management_summary: ControlManagementRow[];
 }
+
+export interface GerenciaSummaryTile {
+  label: string;
+  value: string;
+  hint: string | null;
+  accent: string | null;
+}
+
+export interface GerenciaChartSeries {
+  name: string;
+  values: Array<number | null>;
+  unit: string | null;
+}
+
+export interface GerenciaChartBlock {
+  key: string;
+  title: string;
+  subtitle: string | null;
+  chart_type: 'line' | 'bar' | 'donut';
+  categories: string[];
+  series: GerenciaChartSeries[];
+}
+
+export interface GerenciaTableColumn {
+  key: string;
+  label: string;
+  align: 'left' | 'right';
+}
+
+export interface GerenciaTableBlock {
+  key: string;
+  title: string;
+  subtitle: string | null;
+  columns: GerenciaTableColumn[];
+  rows: Array<Record<string, string>>;
+}
+
+export interface GerenciaModuleBrief {
+  code: string;
+  name: string;
+  short_name: string;
+  description: string | null;
+  mission: string | null;
+  sort_order: number;
+  headcount: number;
+  active_headcount: number;
+  area_count: number;
+  kpi_count: number;
+  status: KpiStatus;
+  status_label: string;
+}
+
+export interface GerenciaListResponse {
+  classification: 'synthetic_demo';
+  classification_label: string;
+  banner: string;
+  as_of: string;
+  unit_code: string;
+  unit_name: string;
+  modules: GerenciaModuleBrief[];
+}
+
+export interface GerenciaHeader {
+  code: string;
+  name: string;
+  short_name: string;
+  description: string | null;
+  mission: string | null;
+  manager: EmployeeRead | null;
+  headcount: number;
+  active_headcount: number;
+  area_count: number;
+}
+
+export interface GerenciaModuleResponse {
+  classification: 'synthetic_demo';
+  classification_label: string;
+  banner: string;
+  as_of: string;
+  unit_code: string;
+  unit_name: string;
+  gerencia: GerenciaHeader;
+  status: KpiStatus;
+  status_label: string;
+  summary: GerenciaSummaryTile[];
+  kpis: KpiRead[];
+  charts: GerenciaChartBlock[];
+  tables: GerenciaTableBlock[];
+  areas: AreaBasic[];
+  datasets: DatasetRef[];
+  meta: Record<string, unknown> | null;
+}

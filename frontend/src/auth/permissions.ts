@@ -9,6 +9,7 @@ export type Permission =
   | 'processes:read'
   | 'governance:read'
   | 'search:read'
+  | 'gerencias:read'
   | 'etl:manage'
   | 'scenarios:read'
   | 'scenarios:write'
@@ -28,6 +29,7 @@ export const PERMISSIONS = {
   processesRead: 'processes:read',
   governanceRead: 'governance:read',
   searchRead: 'search:read',
+  gerenciasRead: 'gerencias:read',
   etlManage: 'etl:manage',
   scenariosRead: 'scenarios:read',
   scenariosWrite: 'scenarios:write',
@@ -43,6 +45,7 @@ const PATH_PERMISSIONS: Array<[prefix: string, permission: Permission]> = [
   ['/areas', PERMISSIONS.areasRead],
   ['/organization', PERMISSIONS.organizationRead],
   ['/operations', PERMISSIONS.operationsRead],
+  ['/gerencias', PERMISSIONS.gerenciasRead],
   ['/digital-twin', PERMISSIONS.digitalTwinRead],
   ['/processes', PERMISSIONS.processesRead],
   ['/scenarios', PERMISSIONS.scenariosRead],

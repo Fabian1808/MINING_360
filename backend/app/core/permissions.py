@@ -18,6 +18,7 @@ DIGITAL_TWIN_READ = "digital_twin:read"
 PROCESSES_READ = "processes:read"
 GOVERNANCE_READ = "governance:read"
 SEARCH_READ = "search:read"
+GERENCIAS_READ = "gerencias:read"
 ETL_MANAGE = "etl:manage"
 SCENARIOS_READ = "scenarios:read"
 SCENARIOS_WRITE = "scenarios:write"
@@ -41,6 +42,7 @@ CORE_READ_PERMISSIONS: tuple[str, ...] = (
 )
 
 ALL_PERMISSIONS: tuple[str, ...] = CORE_READ_PERMISSIONS + (
+    GERENCIAS_READ,
     ETL_MANAGE,
     SCENARIOS_READ,
     SCENARIOS_WRITE,
@@ -56,6 +58,7 @@ ROLE_PERMISSIONS: dict[UserRole, tuple[str, ...]] = {
     UserRole.ADMIN: ALL_PERMISSIONS,
     UserRole.EJECUTIVO: CORE_READ_PERMISSIONS
     + (
+        GERENCIAS_READ,
         SCENARIOS_READ,
         SCENARIOS_WRITE,
         SCENARIOS_APPROVE,
@@ -66,6 +69,7 @@ ROLE_PERMISSIONS: dict[UserRole, tuple[str, ...]] = {
     ),
     UserRole.ANALISTA: CORE_READ_PERMISSIONS
     + (
+        GERENCIAS_READ,
         ETL_MANAGE,
         SCENARIOS_READ,
         SCENARIOS_WRITE,
