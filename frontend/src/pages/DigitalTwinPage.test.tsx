@@ -158,7 +158,7 @@ describe('DigitalTwinPage', () => {
     expect(screen.getByRole('button', { name: /Riesgos/ })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByTestId('visible-count').textContent).toContain('2 / 2 instalaciones visibles');
     expect(screen.getByRole('button', { name: /Planta concentradora/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Campamento/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Campamento/ }).length).toBeGreaterThan(0);
   });
 
   it('oculta instalaciones al desactivar una capa física', async () => {
@@ -203,10 +203,10 @@ describe('DigitalTwinPage', () => {
         <PageWithoutWebGL />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/no expone WebGL/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Mapa isométrico de instalaciones')).toBeInTheDocument();
     expect(screen.queryByTestId('mine-scene')).not.toBeInTheDocument();
     // La lista lateral sigue disponible para consultar las instalaciones.
-    expect(screen.getByRole('button', { name: /Campamento/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Campamento/ }).length).toBeGreaterThan(0);
   });
 
   it('filtra instalaciones por gerencia y conserva el conteo de la escena', async () => {

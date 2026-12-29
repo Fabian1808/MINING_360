@@ -82,6 +82,9 @@ export function DataCenterPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   function selectConnector(nextCode: string) {
+    setReport(null);
+    setFeedback(null);
+    setErrorMsg(null);
     setConnectorCode(nextCode);
     const sample = SAMPLE_BY_CONNECTOR[nextCode];
     if (sample) {
@@ -93,10 +96,13 @@ export function DataCenterPage() {
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    if (!file) return;
-    setErrorMsg(null);
-    setFeedback(null);
+    setPayload('');
+    setFileName('');
+    setFormat('csv');
     setReport(null);
+    setFeedback(null);
+    setErrorMsg(null);
+    if (!file) return;
     const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
     let nextFormat: EtlFormat;
     if (extension === 'xlsx') nextFormat = 'xlsx';

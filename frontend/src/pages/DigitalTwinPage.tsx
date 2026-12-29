@@ -39,7 +39,8 @@ import {
   STATUS_META,
 } from '../lib/format';
 import { MineScene, cameraGoalFor, primaryLayerFor, type CameraGoal } from '../three/MineScene';
-import { SceneErrorBoundary, SceneFallback, webglAvailable } from '../components/SceneErrorBoundary';
+import { SceneErrorBoundary, webglAvailable } from '../components/SceneErrorBoundary';
+import { MiningMap } from '../components/MiningMap';
 import {
   ClassificationBadge,
   ErrorState,
@@ -654,6 +655,7 @@ export function DigitalTwinPage() {
   const [cameraGoal, setCameraGoal] = useState<CameraGoal>({ position: [92, 78, 122], target: [4, -6, 2], nonce: 0 });
   const nonceRef = useRef(0);
   const [glSupported] = useState<boolean>(() => webglAvailable());
+  const [mapView, setMapView] = useState(false);
 
   const detail = useApi<InstallationDetail>(
     selectedCode ? `/digital-twin/installations/${encodeURIComponent(selectedCode)}` : null,
@@ -947,10 +949,10 @@ export function DigitalTwinPage() {
         <section className="space-y-3">
           <div className="panel relative h-[62vh] min-h-[440px] overflow-hidden xl:h-[calc(100vh-14.5rem)] xl:min-h-[560px]">
             <div className="absolute inset-0">
-              {glSupported ? (
+              {glSupported && !mapView ? (
                 <SceneErrorBoundary
                   fallback={
-                    <SceneFallback reason="El navegador no pudo inicializar el contexto WebGL necesario para el gemelo digital. Habilita la aceleración por hardware o usa un navegador compatible." />
+                    <MiningMap installations={visibleScene.installations} selectedCode={selectedCode} onSelect={handleSelect} />
                   }
                 >
                   <MineScene
@@ -965,11 +967,17 @@ export function DigitalTwinPage() {
                   />
                 </SceneErrorBoundary>
               ) : (
-                <SceneFallback reason="Este navegador o entorno no expone WebGL, por lo que no es posible dibujar la escena 3D. En un navegador con aceleración gráfica activa la vista se renderiza automáticamente." />
+                <MiningMap installations={visibleScene.installations} selectedCode={selectedCode} onSelect={handleSelect} />
               )}
             </div>
 
             {/* Controles superpuestos */}
+            {glSupported && (
+              <button type="button" onClick={() => setMapView((value) => !value)}
+                className="absolute bottom-3 right-3 z-20 rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-xs text-white">
+                {mapView ? 'Mostrar escena 3D' : 'Mostrar mapa isométrico'}
+              </button>
+            )}
             <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-start justify-between gap-2 bg-gradient-to-b from-ink-950/80 to-transparent p-3">
               <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
                 <button

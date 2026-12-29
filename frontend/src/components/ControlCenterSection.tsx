@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { EChartsOption } from 'echarts';
-import { CalendarRange, Gauge, GitCompareArrows, TrendingUp, Users } from 'lucide-react';
+import { CalendarRange, Download, Gauge, GitCompareArrows, TrendingUp, Users } from 'lucide-react';
+import { downloadMonthlyControlReport } from '../lib/controlReport';
 import { useApi } from '../hooks/useApi';
 import type {
   ControlCenterCard,
@@ -389,6 +390,15 @@ export function ControlCenterSection() {
             </div>
           </div>
           <div className="flex flex-wrap items-end gap-2">
+            <button
+              type="button"
+              disabled={loading || !!error || data.monthly_production.length === 0}
+              onClick={() => downloadMonthlyControlReport(data.monthly_production, data.classification_label)}
+              className="inline-flex items-center gap-1.5 rounded-sm border border-brand/40 bg-brand/10 px-3 py-2 text-xs text-brand-bright disabled:opacity-40"
+            >
+              <Download className="h-4 w-4" aria-hidden />
+              Exportar producción mensual CSV
+            </button>
             <label className="flex flex-col gap-1 text-[0.65rem] uppercase tracking-wide text-ink-400">
               Periodo desde
               <select

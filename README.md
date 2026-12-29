@@ -1,5 +1,7 @@
 # MINING 360
 
+Referencias de la fase 8: [arquitectura](ARCHITECTURE.md), [base de datos](DATABASE.md), [hoja de ruta](ROADMAP.md), [módulos](MODULES.md), [diccionario](DATA_DICTIONARY.md), [API](API_DOCUMENTATION.md), [historial](CHANGELOG.md) y [entrega de fase 8](docs/19-fase-8.md).
+
 **Plataforma de inteligencia minera y gemelo digital** para una operación peruana de cobre porfídico a tajo abierto con planta concentradora. Entrega una visión integrada de los flujos **físico, financiero y de información** en tres modos de producto: **Ejecutivo**, **Gemelo Digital** y **Gestión**.
 
 > **Aviso de datos — Fase 7.** La empresa y unidad representadas son **MINERA ANDES 360 S.A.C.** y **«Unidad Minera Andes 360 (sintética)»** (capacidad de referencia 50 000 t/d). Todos los indicadores, presupuestos, proyectos, inventarios y contratos provienen de datasets `synthetic_demo` generados por semilla y etiquetados como **«Dato sintético de demostración»**. No representan a ninguna empresa ni operación real. Los indicadores sin observación se muestran como **«Sin datos»** y nunca se rellenan con ceros, promedios ni estimaciones. Los adaptadores de integración empresarial (Microsoft Graph/Entra ID, SAP, GIS y CAD/BIM) son contratos documentados en estado **stub**: no ejecutan conexiones reales.

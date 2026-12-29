@@ -24,6 +24,7 @@ import {
   STATUS_META,
 } from '../lib/format';
 import { ControlCenterSection } from '../components/ControlCenterSection';
+import { ExecutiveNotifications } from '../components/ExecutiveNotifications';
 import { EChart } from '../components/EChart';
 import { KpiCard } from '../components/KpiCard';
 import {
@@ -287,6 +288,8 @@ export function ExecutivePage() {
           icon={<Layers className="h-4 w-4" aria-hidden />}
         />
       </section>
+
+      <ExecutiveNotifications key={`${unit.code}:${data.as_of}`} alerts={data.alerts} unitCode={unit.code} asOf={data.as_of} />
 
       {/* Alertas y desviaciones */}
       <Panel

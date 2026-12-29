@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -249,6 +249,19 @@ describe('DataCenterPage', () => {
     ).toBeInTheDocument();
     expect(state.reloadCalls).toContain('/etl/overview');
     expect(state.reloadCalls).toContain('/etl/connectors');
+  });
+
+  it('descarta el archivo anterior al seleccionar un formato no compatible', async () => {
+    render(<MemoryRouter><DataCenterPage /></MemoryRouter>);
+    const input = screen.getByLabelText('Archivo de datos');
+    const csv = new File(['periodo,region'], 'datos.csv', { type: 'text/csv' });
+    Object.defineProperty(csv, 'text', { value: () => Promise.resolve('periodo,region') });
+    await userEvent.upload(input, csv);
+    expect(await screen.findByText('Archivo: datos.csv')).toBeInTheDocument();
+    fireEvent.change(input, { target: { files: [new File(['x'], 'datos.pdf', { type: 'application/pdf' })] } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Formato no soportado');
+    expect(screen.getByRole('button', { name: 'Validar archivo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Validar e ingestar' })).toBeDisabled();
   });
 
   it('muestra modo solo lectura sin permiso etl:manage', () => {

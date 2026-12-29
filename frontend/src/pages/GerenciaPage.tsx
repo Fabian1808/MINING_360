@@ -257,6 +257,14 @@ export function GerenciaPage() {
             )}
           </div>
           <div className="flex flex-col items-start gap-2 sm:items-end">
+              <button
+                type="button"
+                disabled={loading || !!error || data.kpis.length === 0}
+                onClick={() => downloadCsv(kpiReport(data.kpis), `mining360-${gerencia.code}-kpi.csv`)}
+                className="rounded-sm border border-brand/40 px-3 py-1.5 text-xs text-brand-bright disabled:opacity-40"
+              >
+                Exportar indicadores CSV
+              </button>
             <StatusBadge status={data.status} label={data.status_label} size="md" />
             <p className="text-[0.68rem] uppercase tracking-wider text-ink-400">
               Corte de datos: {formatDate(data.as_of)}
@@ -461,3 +469,4 @@ export function GerenciaPage() {
     </div>
   );
 }
+import { downloadCsv, kpiReport } from '../lib/controlReport';
