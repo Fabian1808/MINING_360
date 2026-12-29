@@ -624,3 +624,38 @@ def import_job_specs(as_of: date) -> list[dict[str, Any]]:
             }
         )
     return rows
+
+
+def incident_specs(as_of: date) -> list[dict[str, Any]]:
+    """Incidentes HSE sintéticos de 12 meses; diciembre conserva los códigos base."""
+    rows = [
+        ("HSE-2026-001", "2026-01-18", "MIN-TA", "casi_accidente", "baja", "Deslizamiento leve en berma sin lesiones; se reforzó señalización."),
+        ("HSE-2026-002", "2026-02-14", "PLA-FL", "primeros_auxilios", "leve", "Corte superficial en mano atendido en tópico; retorno a labores."),
+        ("HSE-2026-003", "2026-03-22", "MAN-TA", "accidente_leve", "leve", "Golpe leve en pierna durante maniobra de taller; atención ambulatoria."),
+        ("HSE-2026-004", "2026-04-09", "LOG-AL", "casi_accidente", "baja", "Carga mal estibada detectada antes del despacho; corregida en sitio."),
+        ("HSE-2026-005", "2026-05-27", "PLA-ES", "incidente_ambiental", "media", "Pequeño derrame de reactivo contenido en cubeto; sin afectación externa."),
+        ("HSE-2026-006", "2026-06-16", "MIN-CA", "primeros_auxilios", "leve", "Exposición leve a polvo; trabajador evaluado y dado de alta."),
+        ("HSE-2026-007", "2026-07-21", "PLA-CH", "casi_accidente", "baja", "Falla de guarda detectada en inspección; equipo detenido y asegurado."),
+        ("HSE-2026-008", "2026-08-12", "MAN-PL", "accidente_con_tiempo_perdido", "alta", "Lesión en mano durante cambio de revestimiento; descanso médico 7 días."),
+        ("HSE-2026-009", "2026-09-08", "PLA-AG", "casi_accidente", "baja", "Derrame menor de solución de proceso contenido en canaleta."),
+        ("HSE-2026-010", "2026-09-25", "HSE-SS", "primeros_auxilios", "leve", "Mareo por esfuerzo físico en simulacro; evaluación médica sin secuelas."),
+        ("HSE-2026-011", "2026-10-19", "MIN-AC", "accidente_con_tiempo_perdido", "alta", "Atrapamiento leve de pie en unidad de acarreo; descanso médico 5 días."),
+        ("HSE-2026-012", "2026-11-06", "LOG-AL", "accidente_leve", "leve", "Contusión en hombro durante carga manual; atención y retorno a labores."),
+        ("HSE-2026-013", "2026-11-24", "PLA-FL", "casi_accidente", "baja", "Fuga de aire comprimido detectada por ruido; línea aislada."),
+        ("HSE-2026-041", "2026-12-03", "MIN-TA", "casi_accidente", "baja", "Deslizamiento menor de material en berma del banco 4; sin lesiones. Se reforzó señalización y se inspeccionó el talud."),
+        ("HSE-2026-042", "2026-12-11", "PLA-MO", "casi_accidente", "baja", "Fuga menor de aceite detectada en inspección; contenida en bandeja de emergencia. Orden de trabajo correctiva ejecutada."),
+        ("HSE-2026-043", "2026-12-18", "MAN-TA", "primeros_auxilios", "leve", "Contusión leve en mano durante cambio de neumático; trabajador atendido por tópico y retornó a labores."),
+    ]
+    return [
+        {
+            "code": code,
+            "incident_date": date.fromisoformat(incident_date),
+            "area_code": area,
+            "incident_type": incident_type,
+            "severity": severity,
+            "description": description,
+            "status": "cerrado",
+        }
+        for code, incident_date, area, incident_type, severity, description in rows
+        if date.fromisoformat(incident_date) <= as_of
+    ]

@@ -168,6 +168,32 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByText(/auth\.login/i).first()).toBeVisible();
   });
 
+  test('centro de control 360: filtros, comparación, tendencias y resumen por gerencia', async ({ page }) => {
+    await loginViaUi(page);
+    await expect(page.getByText('Filtros de período y comparación')).toBeVisible();
+    await expect(page.getByText('Datos sintéticos de demostración').first()).toBeVisible();
+    await expect(page.getByLabel('Periodo desde')).toHaveValue('2026-12');
+    await expect(page.getByLabel('Periodo hasta')).toHaveValue('2026-12');
+    await expect(page.getByLabel('Comparación desde')).toHaveValue('2026-11');
+    await expect(page.getByLabel('Comparación hasta')).toHaveValue('2026-11');
+    await expect(page.getByText(/3 incidentes totales/)).toBeVisible();
+    await expect(page.getByRole('img', { name: /Tendencia 12 meses de Producción diaria/ })).toBeVisible();
+    await expect(page.getByRole('img', { name: /Producción diaria extraída y procesada/ })).toBeVisible();
+    await expect(page.getByText('Producción mensual')).toBeVisible();
+    await expect(page.getByText('Resumen por gerencia')).toBeVisible();
+    await expect(page.getByText('Gerencia de Operaciones').first()).toBeVisible();
+
+    await page.getByLabel('Periodo desde').selectOption('2026-08');
+    await page.getByLabel('Periodo hasta').selectOption('2026-10');
+    await expect(page.getByText(/Ago 2026 – Oct 2026/).first()).toBeVisible();
+    await expect(page.getByLabel('Comparación desde')).toHaveValue('2026-05');
+    await expect(page.getByLabel('Comparación hasta')).toHaveValue('2026-07');
+    await expect(page.getByText(/4 incidentes totales/)).toBeVisible();
+
+    await page.getByLabel('Indicador de tendencia').selectOption('lost_time_accidents');
+    await expect(page.getByRole('img', { name: /Tendencia 12 meses de Accidentes con tiempo perdido/ })).toBeVisible();
+  });
+
   test('organigrama sintético: 11 gerencias, búsqueda, ficha y enlace desde búsqueda global', async ({ page }) => {
     await loginViaUi(page);
     await page.getByRole('link', { name: 'Organigrama' }).click();

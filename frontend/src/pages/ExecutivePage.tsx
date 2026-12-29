@@ -23,6 +23,7 @@ import {
   formatPercent,
   STATUS_META,
 } from '../lib/format';
+import { ControlCenterSection } from '../components/ControlCenterSection';
 import { EChart } from '../components/EChart';
 import { KpiCard } from '../components/KpiCard';
 import {
@@ -240,6 +241,8 @@ export function ExecutivePage() {
       </header>
 
       <DataBannerStrip label={banner.classification_label} message={banner.message} />
+
+      <ControlCenterSection />
 
       {/* Resumen ejecutivo */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label="Resumen de indicadores">

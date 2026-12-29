@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
@@ -21,6 +21,8 @@ from app.schemas.executive import (
     ProjectSummary,
     UnitRead,
 )
+from app.schemas.control_center import ControlCenterResponse
+from app.services.control_center_service import control_center_payload
 from app.services.kpi_service import executive_kpis, sort_kpis_by_severity
 from app.services.org_service import (
     area_basic,
@@ -131,3 +133,25 @@ def overview(db: DbSession, _user: ExecutiveReader) -> ExecutiveOverview:
         critical_materials=critical_materials,
         expiring_contracts=expiring_contracts,
     )
+
+
+@router.get("/control-center", response_model=ControlCenterResponse)
+def control_center(
+    db: DbSession,
+    _user: ExecutiveReader,
+    start: str | None = Query(default=None, description="Mes inicial YYYY-MM"),
+    end: str | None = Query(default=None, description="Mes final YYYY-MM"),
+    compare_start: str | None = Query(default=None, description="Mes inicial de comparación YYYY-MM"),
+    compare_end: str | None = Query(default=None, description="Mes final de comparación YYYY-MM"),
+) -> ControlCenterResponse:
+    try:
+        payload = control_center_payload(
+            db,
+            start=start,
+            end=end,
+            compare_start=compare_start,
+            compare_end=compare_end,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return ControlCenterResponse(**payload)

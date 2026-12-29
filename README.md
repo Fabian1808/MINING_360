@@ -2,7 +2,7 @@
 
 **Plataforma de inteligencia minera y gemelo digital** para una operación peruana de cobre porfídico a tajo abierto con planta concentradora. Entrega una visión integrada de los flujos **físico, financiero y de información** en tres modos de producto: **Ejecutivo**, **Gemelo Digital** y **Gestión**.
 
-> **Aviso de datos — Fase 2.** La empresa y unidad representadas son **MINERA ANDES 360 S.A.C.** y **«Unidad Minera Andes 360 (sintética)»** (capacidad de referencia 50 000 t/d). Todos los indicadores, presupuestos, proyectos, inventarios y contratos provienen de datasets `synthetic_demo` generados por semilla y etiquetados como **«Dato sintético de demostración»**. No representan a ninguna empresa ni operación real. Los indicadores sin observación se muestran como **«Sin datos»** y nunca se rellenan con ceros, promedios ni estimaciones.
+> **Aviso de datos — Fase 3.** La empresa y unidad representadas son **MINERA ANDES 360 S.A.C.** y **«Unidad Minera Andes 360 (sintética)»** (capacidad de referencia 50 000 t/d). Todos los indicadores, presupuestos, proyectos, inventarios y contratos provienen de datasets `synthetic_demo` generados por semilla y etiquetados como **«Dato sintético de demostración»**. No representan a ninguna empresa ni operación real. Los indicadores sin observación se muestran como **«Sin datos»** y nunca se rellenan con ceros, promedios ni estimaciones.
 
 ## Estado actual
 
@@ -18,9 +18,10 @@
 | Cadena de Valor | 14 etapas, grafo SVG interactivo y flujos físico/financiero/información |
 | Organigrama | 11 gerencias y 164 colaboradores sintéticos con jefaturas, búsqueda y ficha interactiva |
 | Datos operativos 12 meses | Historia determinística Ene–Dic 2026 (396 observaciones KPI, 361 días de producción) y entidades de mantenimiento, logística, comercial, HSE, RRHH, proyectos e importaciones |
+| Centro de Control 360 | Filtros de período y comparación, 8 tarjetas comparadas, 9 curvas de tendencia 12 meses, producción diaria/mensual y resumen por gerencia |
 | CI/CD y observabilidad | `.github/workflows/ci.yml` (backend, frontend, docker + imagen gratuita y E2E informativo), `.github/workflows/publish.yml` (GHCR en tags `v*`), `X-Request-ID`, logs JSON y `GET /metrics` Prometheus |
 | Despliegue gratuito (demo pública) | `render.yaml` + `deploy/free/Dockerfile` (imagen todo-en-uno SPA + API) + Neon Postgres/PostGIS gratuito; guía en `docs/11-despliegue-gratuito.md` |
-| Documentación | README y `docs/01` a `docs/13` (auditoría web, despliegue gratuito, organigrama y datos operativos) |
+| Documentación | README y `docs/01` a `docs/14` (auditoría web, despliegue gratuito, organigrama, datos operativos y Centro de Control 360) |
 
 ## Arquitectura en una vista
 
@@ -72,6 +73,12 @@ Todas las rutas de negocio exigen JWT. Desde la Fase 2 existe RBAC por rol en AP
 
 > **Importante en producción:** estas cuentas demo solo se crean si `SEED_DEMO_USERS=1`. Por defecto en `docker-compose.prod.yml` se usa `SEED_DEMO_USERS=0` y el acceso inicial se crea con `ADMIN_EMAIL` / `ADMIN_PASSWORD` (variables obligatorias en `.env.prod`). El formulario de login solo muestra los botones demo si el frontend se compila con `VITE_DEMO_LOGIN=true`.
 
+## Qué incluye la Fase 3
+
+- **Centro de Control 360 (`/`):** filtros globales de período (Ene–Dic 2026), comparación automática contra el período anterior o comparación manual, 8 indicadores comparados (producción diaria, extraídas, procesadas, recuperación, energía, agua, personal activo y accidentes con tiempo perdido), 9 curvas de tendencia de 12 meses en ECharts, gráfico diario de extracción vs. procesado, tabla mensual y resumen por gerencia (11 gerencias).
+- **API:** `GET /api/v1/executive/control-center?start=&end=&compare_start=&compare_end=`; meses fuera del histórico se informan como **«Sin datos»** y no se imputan.
+- **Accidentabilidad:** semilla sintética de 16 incidentes HSE en 12 meses (2 con tiempo perdido) integrada al backfill idempotente.
+
 ## Qué incluye la Fase 2
 
 - **Datos Operativos (`/operations`):** serie coherente de 12 meses (ene–dic 2026) generada de forma determinística: 33 KPI × 12 meses (396 observaciones), 361 días de producción diaria (tajo → planta → recuperación → concentrado → energía/agua → costo unitario), 28 órdenes de trabajo, 8 proveedores, 16 solicitudes y 12 órdenes de compra, 5 clientes, 12 despachos y 12 ventas, 36 monitoreos ambientales, 60 registros de recursos, 16 acciones SSOMA, 132 cortes de headcount/asistencia, 12 capacitaciones, 12 hitos y 4 importaciones. Cada bloque conserva banner `synthetic_demo` y estado **«Sin datos»**.
@@ -88,22 +95,22 @@ Todas las rutas de negocio exigen JWT. Desde la Fase 2 existe RBAC por rol en AP
 - **Cadena de Valor:** 14 etapas del proceso cobre porfídico (exploración a entrega), 39 flujos entre etapas (13 materiales, 13 financieros, 13 de información) y 8 flujos transversales. Enlaces a áreas, instalaciones y etapas.
 - **Gobierno de Datos:** catálogo de 7 fuentes (6 portales públicos oficiales registrados sin ETL y 1 generador sintético), 7 datasets `synthetic_demo` con 396 observaciones trazables, clasificación y notas de calidad.
 - **Cuentas y seguridad:** un `admin` gestiona usuarios desde **Usuarios** (`/users`): crea cuentas con contraseña inicial de al menos 12 caracteres, cambia roles, desactiva/reactiva cuentas (no se borran, para conservar la auditoría) y restablece contraseñas. Cualquier usuario autenticado cambia su propia contraseña desde **Mi cuenta** (`/account`). Todo cambio de contraseña invalida los tokens emitidos antes del cambio. Un administrador no puede cambiar su propio rol ni desactivarse, y siempre debe quedar al menos un `admin` activo.
-- **API REST:** 33 rutas y 37 operaciones bajo `/api/v1`, respuestas tipadas con Pydantic, documentación OpenAPI (incluye `/organization/*` y `/operations/overview`, `/operations/series`).
+- **API REST:** 34 rutas y 38 operaciones bajo `/api/v1`, respuestas tipadas con Pydantic, documentación OpenAPI (incluye `/organization/*`, `/operations/*` y `/executive/control-center`).
 
 ## Pruebas
 
 ```bash
 make test            # backend (pytest) + frontend (Vitest)
-make test-backend    # 89 pruebas de API y datos
-make test-frontend   # 59 pruebas de componentes, páginas y utilidades
-make test-e2e        # 10 pruebas Playwright contra http://127.0.0.1:5173
+make test-backend    # 93 pruebas de API y datos
+make test-frontend   # 62 pruebas de componentes, páginas y utilidades
+make test-e2e        # 11 pruebas Playwright contra http://127.0.0.1:5173
 ```
 
 - **Backend:** pytest usa una base dedicada `mining360_test` que se recrea en cada sesión aplicando migraciones reales y semilla. Nunca toca la base de desarrollo.
 - **Frontend:** Vitest + Testing Library con API mockeada.
 - **E2E:** Playwright con Chromium y SwiftShader para renderizar WebGL en headless. Requiere el stack levantado en `:5173` o `E2E_BASE_URL`; si se ejecuta con el servidor Vite local, Playwright lo inicia automáticamente. La primera vez: `cd frontend && npx playwright install chromium`.
 
-Conteo actual: **89 pruebas backend** (pytest), **59 frontend** (Vitest) y **10 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción), build Docker + validación de `docker-compose.prod.yml` + build y prueba de la imagen todo-en-uno de `deploy/free/Dockerfile` (sirve la SPA y responde `/livez` sin base de datos) y un job **E2E informativo** (`continue-on-error`) que levanta el stack de desarrollo y ejecuta Playwright; cuando se confirme su estabilidad en el runner pasará a bloquear el pipeline. El workflow `Publish images` publica `mining360-backend` y `mining360-frontend` en GitHub Container Registry (`ghcr.io/<propietario>`) al empujar un tag `v*` o manualmente desde Actions; el frontend se construye con `VITE_DEMO_LOGIN=false`.
+Conteo actual: **93 pruebas backend** (pytest), **62 frontend** (Vitest) y **11 E2E** (Playwright). El CI de GitHub ejecuta en cada push backend (con servicio Redis para probar rate limiting/revocación), frontend (Vitest + build de producción), build Docker + validación de `docker-compose.prod.yml` + build y prueba de la imagen todo-en-uno de `deploy/free/Dockerfile` (sirve la SPA y responde `/livez` sin base de datos) y un job **E2E informativo** (`continue-on-error`) que levanta el stack de desarrollo y ejecuta Playwright; cuando se confirme su estabilidad en el runner pasará a bloquear el pipeline. El workflow `Publish images` publica `mining360-backend` y `mining360-frontend` en GitHub Container Registry (`ghcr.io/<propietario>`) al empujar un tag `v*` o manualmente desde Actions; el frontend se construye con `VITE_DEMO_LOGIN=false`.
 
 ## Desarrollo local (sin contenedor de frontend)
 
@@ -229,6 +236,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 - [11 · Despliegue gratuito (Render + Neon)](docs/11-despliegue-gratuito.md)
 - [12 · Organigrama y base organizacional](docs/12-organigrama-base-organizacional.md)
 - [13 · Datos operativos de 12 meses](docs/13-datos-operativos-12-meses.md)
+- [14 · Centro de Control 360](docs/14-centro-control-360.md)
 
 ## Limitaciones residuales para producción real
 

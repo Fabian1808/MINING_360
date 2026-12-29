@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('../hooks/useApi', () => ({ useApi: (path: string | null) => state.useApi(path) }));
 vi.mock('../components/EChart', () => ({ EChart: ({ ariaLabel }: { ariaLabel?: string }) => <div role="img" aria-label={ariaLabel} /> }));
+vi.mock('../components/ControlCenterSection', () => ({ ControlCenterSection: () => <div data-testid="control-center-section" /> }));
 
 function renderPage() {
   return render(

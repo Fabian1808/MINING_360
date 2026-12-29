@@ -821,3 +821,123 @@ export interface OperationsSeriesResponse {
   periods: Array<{ period_start: string; period_end: string; period_label: string }>;
   series: KpiSeries[];
 }
+
+export interface ControlMonthOption {
+  value: string;
+  label: string;
+}
+
+export interface ControlPeriodInfo {
+  start: string;
+  end: string;
+  label: string;
+  start_date: string;
+  end_date: string;
+  months: string[];
+}
+
+export interface ControlComparisonInfo {
+  start: string;
+  end: string;
+  label: string;
+  available: boolean;
+  reason: string | null;
+}
+
+export interface ControlCenterCard {
+  code: string;
+  label: string;
+  unit: string | null;
+  value: number | null;
+  previous_value: number | null;
+  delta_abs: number | null;
+  delta_pct: number | null;
+  better: 'higher' | 'lower';
+  status: 'mejora' | 'deterioro' | 'sin_cambio' | 'sin_datos';
+  detail: string | null;
+}
+
+export interface ControlTrendPoint {
+  month: string;
+  label: string;
+  value: number | null;
+}
+
+export interface ControlTrendMetric {
+  code: string;
+  label: string;
+  unit: string | null;
+  better: 'higher' | 'lower';
+  points: ControlTrendPoint[];
+}
+
+export interface ControlDailyPoint {
+  date: string;
+  mined_tonnes: number;
+  processed_tonnes: number;
+  processed_tpd: number;
+  head_grade_pct: number;
+  recovery_pct: number;
+  copper_fine_tonnes: number;
+  concentrate_tonnes: number;
+  energy_kwh: number;
+  water_m3: number;
+  unit_cost_usd_lb: number;
+}
+
+export interface ControlMonthlyPoint {
+  month: string;
+  label: string;
+  days: number;
+  mined_tonnes: number;
+  processed_tonnes: number;
+  processed_tpd: number;
+  copper_fine_tonnes: number;
+  concentrate_tonnes: number;
+  head_grade_pct: number;
+  recovery_pct: number;
+  energy_kwh: number;
+  water_m3: number;
+  energy_kwh_per_t: number | null;
+  water_m3_per_t: number | null;
+  active_headcount: number | null;
+  lost_time_accidents: number;
+  total_incidents: number;
+}
+
+export interface ControlManagementRow {
+  gerencia_code: string;
+  gerencia_name: string;
+  headcount: number;
+  active_headcount: number;
+  absenteeism_pct: number | null;
+  overtime_hours: number | null;
+  new_hires: number;
+  terminations: number;
+  incidents: number;
+  lost_time_accidents: number;
+  safety_actions_open: number;
+}
+
+export interface ControlCenterResponse {
+  classification: 'synthetic_demo';
+  classification_label: string;
+  as_of: string;
+  banner: string;
+  filters: {
+    available_periods: ControlMonthOption[];
+    default_start: string;
+    default_end: string;
+    selected_start: string;
+    selected_end: string;
+    compare_start: string | null;
+    compare_end: string | null;
+  };
+  period: ControlPeriodInfo;
+  comparison: ControlComparisonInfo;
+  cards: ControlCenterCard[];
+  trends: ControlTrendMetric[];
+  daily_production: ControlDailyPoint[];
+  monthly_production: ControlMonthlyPoint[];
+  management_summary: ControlManagementRow[];
+}

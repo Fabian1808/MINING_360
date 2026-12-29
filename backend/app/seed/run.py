@@ -67,7 +67,6 @@ from app.seed.content_business import (
     ASSETS,
     BUDGET_LINES,
     CONTRACTS,
-    INCIDENTS,
     KPI_DEFINITIONS,
     MATERIALS,
     PROJECTS,
@@ -84,6 +83,7 @@ from app.seed.content_history import (
     hse_specs,
     hr_specs,
     import_job_specs,
+    incident_specs,
     milestone_specs,
     month_periods,
     purchase_specs,
@@ -251,6 +251,7 @@ def _delete_operational_data(db: Session) -> None:
         HeadcountSnapshot,
         Milestone,
         ImportJob,
+        HseIncident,
         ProductionDaily,
     ):
         db.execute(delete(model))
@@ -329,6 +330,26 @@ def _insert_operational_history(db: Session, as_of: date, *, include_kpi: bool =
             )
         )
     counts["production_daily"] = len(daily)
+
+    # --- HSE: incidentes de 12 meses ---
+    incidents = incident_specs(as_of)
+    for row in incidents:
+        area = areas.get(row["area_code"])
+        if area is None:
+            continue
+        db.add(
+            HseIncident(
+                code=row["code"],
+                incident_date=row["incident_date"],
+                area_id=area.id,
+                incident_type=row["incident_type"],
+                severity=row["severity"],
+                description=row["description"],
+                status=row["status"],
+                dataset_id=ds_hse.id,
+            )
+        )
+    counts["hse_incidents"] = len(incidents)
 
     # --- Mantenimiento: órdenes de trabajo ---
     work_orders = work_order_specs(as_of)
@@ -569,7 +590,14 @@ def _insert_operational_history(db: Session, as_of: date, *, include_kpi: bool =
 
 def ensure_operational_data(db: Session) -> bool:
     """Backfill idempotente de la historia de 12 meses en bases ya existentes."""
-    if db.scalar(select(func.count()).select_from(ProductionDaily)) > 0:
+    has_daily = db.scalar(select(func.count()).select_from(ProductionDaily)) > 0
+    has_incident_history = (
+        db.scalar(
+            select(func.count()).select_from(HseIncident).where(HseIncident.code == "HSE-2026-001")
+        )
+        > 0
+    )
+    if has_daily and has_incident_history:
         return False
     _delete_operational_data(db)
     counts = _insert_operational_history(db, date.fromisoformat(get_settings().demo_as_of))
@@ -809,16 +837,6 @@ def seed_all(db: Session) -> bool:
                 planned_progress_pct=planned, actual_progress_pct=actual,
                 planned_start=date.fromisoformat(start), planned_end=date.fromisoformat(end),
                 dataset_id=dataset_map["DS-DEMO-PRY-2026-12"].id,
-            )
-        )
-
-    # --- Incidentes HSE ---
-    for code, idate, area_code, itype, severity, desc, status in INCIDENTS:
-        db.add(
-            HseIncident(
-                code=code, incident_date=date.fromisoformat(idate), area_id=area_map[area_code].id,
-                incident_type=itype, severity=severity, description=desc, status=status,
-                dataset_id=dataset_map["DS-DEMO-HSE-2026-12"].id,
             )
         )
 
