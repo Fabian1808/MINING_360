@@ -145,6 +145,7 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByRole('heading', { name: 'Inventario de Áreas' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Centro de Control' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Gobierno de Datos' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Gerencias' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Gemelo Digital 3D' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Inventario de Áreas' })).toBeVisible();
 
@@ -152,6 +153,10 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByTestId('access-denied')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Esta sección no está disponible para tu rol' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Ir a mi sección principal' })).toHaveAttribute('href', '/areas');
+
+    await page.goto('/gerencias');
+    await expect(page.getByTestId('access-denied')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Esta sección no está disponible para tu rol' })).toBeVisible();
 
     await page.goto('/');
     await expect(page.getByTestId('access-denied')).toBeVisible();
@@ -290,6 +295,36 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByText('MS-001-01')).toBeVisible();
     await page.getByRole('tab', { name: 'Importaciones' }).click();
     await expect(page.getByText('IMP-2026-001')).toBeVisible();
+  });
+
+  test('módulos por gerencia: listado de 10 gerencias, detalle de Operaciones y navegación lateral', async ({ page }) => {
+    await loginViaUi(page);
+    await page.getByRole('button', { name: 'Gerencias' }).click();
+    await page.getByRole('link', { name: 'Vista general' }).click();
+
+    await expect(page).toHaveURL(/\/gerencias$/);
+    await expect(page.getByRole('heading', { name: 'Gerencias', level: 1 })).toBeVisible();
+    await expect(page.getByText('10 gerencias')).toBeVisible();
+    await expect(page.getByTestId(/^gerencia-card-/)).toHaveCount(10);
+    await expect(page.getByTestId('gerencia-card-GER-OPS')).toContainText('Gerencia de Operaciones');
+    await expect(page.getByTestId('gerencia-card-GER-COM')).toContainText('Gerencia Comercial');
+
+    await page.getByTestId('gerencia-card-GER-OPS').click();
+    await expect(page).toHaveURL(/\/gerencias\/GER-OPS$/);
+    await expect(page.getByRole('heading', { name: 'Gerencia de Operaciones', level: 1 })).toBeVisible();
+    await expect(page.getByText('Datos sintéticos de demostración').first()).toBeVisible();
+    await expect(page.getByText('Misión de la gerencia')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Producción procesada mensual' })).toBeVisible();
+    await expect(page.getByText('Cadena operativa mensual')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver organigrama de la gerencia' })).toHaveAttribute(
+      'href',
+      '/organization?gerencia=GER-OPS',
+    );
+
+    await page.getByRole('link', { name: 'Operaciones', exact: true }).click();
+    await expect(page).toHaveURL(/\/gerencias\/GER-OPS$/);
+    await page.getByRole('link', { name: 'Vista general' }).click();
+    await expect(page).toHaveURL(/\/gerencias$/);
   });
 
   test('ruta desconocida muestra 404 dentro del layout', async ({ page }) => {

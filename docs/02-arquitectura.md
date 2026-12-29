@@ -59,8 +59,10 @@ app/
 | GET | `/api/v1/processes/value-chain` | `processes:read` | Etapas, flujos y transversales |
 | GET | `/api/v1/governance/overview` | `governance:read` | Fuentes, datasets y notas de política |
 | GET | `/api/v1/search?q=` | `search:read` | Búsqueda global (mínimo 2 caracteres) |
+| GET | `/api/v1/gerencias` | `gerencias:read` | Listado de los 10 módulos dedicados por gerencia |
+| GET | `/api/v1/gerencias/{code}` | `gerencias:read` | Detalle del módulo de gerencia (KPIs, gráficos, tablas, áreas y datasets) |
 
-La tabla resume las rutas principales; el total es de **27 rutas y 31 operaciones** bajo `/api/v1` (incluye escenarios, gestión/aprobaciones, ETL, auditoría y métricas internas). OpenAPI disponible en `/docs`, `/redoc` y `/openapi.json`.
+La tabla resume las rutas principales; el total es de **35 rutas y 39 operaciones** bajo `/api/v1` (incluye escenarios, gestión/aprobaciones, ETL, auditoría y métricas internas). OpenAPI disponible en `/docs`, `/redoc` y `/openapi.json`.
 
 ### Decisiones técnicas
 
@@ -194,15 +196,15 @@ src/
 
 ```mermaid
 flowchart LR
-    PT[Playwright E2E · 8] -->|UI real| FE[Frontend en :5173]
-    VT[Vitest · 52] -->|mock API| C[Componentes y páginas]
-    PY[pytest · 77] -->|HTTP + DB real| A[API FastAPI]
+    PT[Playwright E2E · 13] -->|UI real| FE[Frontend en :5173]
+    VT[Vitest · 69] -->|mock API| C[Componentes y páginas]
+    PY[pytest · 100] -->|HTTP + DB real| A[API FastAPI]
     A --> T[(mining360_test)]
 ```
 
-- **pytest:** `conftest.py` fija variables de entorno antes de importar la app, recrea `mining360_test`, aplica Alembic y semilla; usa `TestClient`. Cubre auth (incluido bootstrap de admin), usuarios y contraseñas, ejecutivo, áreas, gemelo digital, procesos, gobernanza, escenarios, gestión, ETL, búsqueda y despliegue gratuito (`test_free_deploy.py`: URL de Neon y SPA servida por FastAPI).
-- **Vitest:** `jsdom`, fixtures tipados (`src/test/fixtures.ts`), mocks de `useApi`, `EChart` y escena 3D. Cubre formato, API, KPI, login, ejecutivo, gemelo digital (incluido fallback WebGL), procesos, gobernanza, gestión, usuarios, mi cuenta y rutas protegidas/404.
-- **Playwright:** flujos reales contra frontend + backend (login, credenciales inválidas, áreas y detalle, gemelo 3D, cadena de valor/gobernanza, 404). En headless usa SwiftShader para WebGL. Puede apuntar al contenedor nginx con `E2E_BASE_URL`.
+- **pytest:** `conftest.py` fija variables de entorno antes de importar la app, recrea `mining360_test`, aplica Alembic y semilla; usa `TestClient`. Cubre auth (incluido bootstrap de admin), usuarios y contraseñas, ejecutivo, áreas, gemelo digital, procesos, gobernanza, escenarios, gestión, ETL, búsqueda, gerencias y despliegue gratuito (`test_free_deploy.py`: URL de Neon y SPA servida por FastAPI).
+- **Vitest:** `jsdom`, fixtures tipados (`src/test/fixtures.ts`), mocks de `useApi`, `EChart` y escena 3D. Cubre formato, API, KPI, login, ejecutivo, áreas, organigrama, datos operativos, centro de control 360, gerencias, gemelo digital (incluido fallback WebGL), procesos, gobernanza, gestión, usuarios, mi cuenta y rutas protegidas/404.
+- **Playwright:** flujos reales contra frontend + backend (login, credenciales inválidas, áreas y detalle, gemelo 3D, cadena de valor/gobernanza, gerencias, 404). En headless usa SwiftShader para WebGL. Puede apuntar al contenedor nginx con `E2E_BASE_URL`.
 
 ## Seguridad y operación
 
