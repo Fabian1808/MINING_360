@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   ClipboardCheck,
   Database,
+  BarChart3,
   FlaskConical,
   Gauge,
   LoaderCircle,
@@ -33,6 +34,7 @@ const NAV_ITEMS: Array<{
   { to: '/', label: 'Centro de Control', short: 'Ejecutivo', icon: Gauge, end: true, permission: PERMISSIONS.executiveRead },
   { to: '/areas', label: 'Inventario de Áreas', short: 'Áreas', icon: Map, end: false, permission: PERMISSIONS.areasRead },
   { to: '/organization', label: 'Organigrama', short: 'Personal', icon: Network, end: false, permission: PERMISSIONS.organizationRead },
+  { to: '/operations', label: 'Datos Operativos', short: 'Operación', icon: BarChart3, end: false, permission: PERMISSIONS.operationsRead },
   { to: '/digital-twin', label: 'Gemelo Digital 3D', short: 'Mina 3D', icon: Mountain, end: false, permission: PERMISSIONS.digitalTwinRead },
   { to: '/processes', label: 'Cadena de Valor', short: 'Procesos', icon: Workflow, end: false, permission: PERMISSIONS.processesRead },
   { to: '/scenarios', label: 'Escenarios Simulados', short: 'Escenarios', icon: FlaskConical, end: false, permission: PERMISSIONS.scenariosRead },

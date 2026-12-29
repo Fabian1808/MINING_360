@@ -4,6 +4,7 @@ export type Permission =
   | 'executive:read'
   | 'areas:read'
   | 'organization:read'
+  | 'operations:read'
   | 'digital_twin:read'
   | 'processes:read'
   | 'governance:read'
@@ -22,6 +23,7 @@ export const PERMISSIONS = {
   executiveRead: 'executive:read',
   areasRead: 'areas:read',
   organizationRead: 'organization:read',
+  operationsRead: 'operations:read',
   digitalTwinRead: 'digital_twin:read',
   processesRead: 'processes:read',
   governanceRead: 'governance:read',
@@ -40,6 +42,7 @@ export const PERMISSIONS = {
 const PATH_PERMISSIONS: Array<[prefix: string, permission: Permission]> = [
   ['/areas', PERMISSIONS.areasRead],
   ['/organization', PERMISSIONS.organizationRead],
+  ['/operations', PERMISSIONS.operationsRead],
   ['/digital-twin', PERMISSIONS.digitalTwinRead],
   ['/processes', PERMISSIONS.processesRead],
   ['/scenarios', PERMISSIONS.scenariosRead],

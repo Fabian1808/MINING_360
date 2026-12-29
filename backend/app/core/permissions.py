@@ -13,6 +13,7 @@ from app.models import User, UserRole
 EXECUTIVE_READ = "executive:read"
 AREAS_READ = "areas:read"
 ORGANIZATION_READ = "organization:read"
+OPERATIONS_READ = "operations:read"
 DIGITAL_TWIN_READ = "digital_twin:read"
 PROCESSES_READ = "processes:read"
 GOVERNANCE_READ = "governance:read"
@@ -32,6 +33,7 @@ CORE_READ_PERMISSIONS: tuple[str, ...] = (
     EXECUTIVE_READ,
     AREAS_READ,
     ORGANIZATION_READ,
+    OPERATIONS_READ,
     DIGITAL_TWIN_READ,
     PROCESSES_READ,
     GOVERNANCE_READ,
@@ -74,6 +76,7 @@ ROLE_PERMISSIONS: dict[UserRole, tuple[str, ...]] = {
     UserRole.OPERACIONES: (
         AREAS_READ,
         ORGANIZATION_READ,
+        OPERATIONS_READ,
         DIGITAL_TWIN_READ,
         PROCESSES_READ,
         SEARCH_READ,

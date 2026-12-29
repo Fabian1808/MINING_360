@@ -78,7 +78,7 @@ def test_all_datasets_are_classified_as_synthetic_with_full_traceability(
         assert "sintétic" in dataset["quality_note"].lower()
 
     total_observations = sum(dataset["observation_count"] for dataset in datasets)
-    assert total_observations == 33
+    assert total_observations == 396
 
 
 def test_every_kpi_observation_references_a_catalogued_synthetic_dataset(
@@ -110,9 +110,10 @@ def test_observations_without_value_keep_status_sin_datos():
         with_value = db.scalar(
             select(func.count()).select_from(KpiObservation).where(KpiObservation.value.is_not(None))
         )
-        # 35 definiciones (16 ejecutivas + 19 operativas); 33 observaciones, todas con valor.
+        # 35 definiciones (16 ejecutivas + 19 operativas). Fase 2 generó 12 meses
+        # para los 33 KPI con valor ancla: 33 × 12 = 396 observaciones, todas con valor.
         # Los 2 KPI sin observación (EXEC-INV, EXEC-PRODPROD) quedan en «Sin datos»:
         # nunca se rellenan con 0 ni con promedios.
         assert definitions == 35
-        assert total == 33
-        assert with_value == 33
+        assert total == 396
+        assert with_value == 396

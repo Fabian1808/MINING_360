@@ -99,3 +99,32 @@ class KpiObservation(Base):
     dataset: Mapped[Dataset] = relationship("Dataset")
     area: Mapped[Area | None] = relationship("Area")
     installation: Mapped[Installation | None] = relationship("Installation")
+
+
+class ProductionDaily(Base):
+    __tablename__ = "production_daily"
+    __table_args__ = (
+        UniqueConstraint("record_date", name="uq_production_daily_date"),
+        {"schema": "analytics"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    record_date: Mapped[date] = mapped_column(Date, nullable=False)
+    mined_tonnes: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    processed_tonnes: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    head_grade_pct: Mapped[float] = mapped_column(Numeric(6, 3), nullable=False)
+    recovery_pct: Mapped[float] = mapped_column(Numeric(6, 2), nullable=False)
+    concentrate_tonnes: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    copper_fine_tonnes: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    energy_kwh: Mapped[float] = mapped_column(Numeric(16, 2), nullable=False)
+    water_m3: Mapped[float] = mapped_column(Numeric(16, 2), nullable=False)
+    unit_cost_usd_lb: Mapped[float] = mapped_column(Numeric(8, 4), nullable=False)
+    area_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organization.areas.id"), nullable=True, index=True
+    )
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("governance.datasets.id"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

@@ -196,6 +196,37 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page).toHaveURL(/\/organization\?employee=EMP-0001$/);
   });
 
+
+  test('datos operativos 12 meses: resumen, tendencia, entidades y trazabilidad sintética', async ({ page }) => {
+    await loginViaUi(page);
+    await page.getByRole('link', { name: 'Datos Operativos' }).click();
+    await expect(page.getByRole('heading', { name: 'Datos Operativos' })).toBeVisible();
+    await expect(page.getByText('Datos sintéticos de demostración').first()).toBeVisible();
+    await expect(page.getByText('361 días de operación')).toBeVisible();
+    await expect(page.getByText(/Cadena operativa mensual/)).toBeVisible();
+    await expect(page.getByText('Dic 2026 · corte 27/12')).toBeVisible();
+    await expect(page.getByRole('img', { name: /Tendencia de/ })).toBeVisible();
+
+    await page.getByLabel('Indicador de tendencia').selectOption('KPI-PLA-REC');
+    await expect(page.getByRole('img', { name: /Tendencia de Recuperación/ })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Mantenimiento' }).click();
+    await expect(page.getByText('WO-2026-0001')).toBeVisible();
+    await page.getByRole('tab', { name: 'Logística' }).click();
+    await expect(page.getByText('PO-2026-0001')).toBeVisible();
+    await expect(page.getByText('SUP-008')).toBeVisible();
+    await page.getByRole('tab', { name: 'Comercial' }).click();
+    await expect(page.getByText('SH-2026-001').first()).toBeVisible();
+    await page.getByRole('tab', { name: 'HSE y Ambiente' }).click();
+    await expect(page.getByText('No cumple').first()).toBeVisible();
+    await page.getByRole('tab', { name: 'RRHH' }).click();
+    await expect(page.getByText(/Gerencia General/).first()).toBeVisible();
+    await page.getByRole('tab', { name: 'Proyectos' }).click();
+    await expect(page.getByText('MS-001-01')).toBeVisible();
+    await page.getByRole('tab', { name: 'Importaciones' }).click();
+    await expect(page.getByText('IMP-2026-001')).toBeVisible();
+  });
+
   test('ruta desconocida muestra 404 dentro del layout', async ({ page }) => {
     await loginViaUi(page);
     await page.goto('/ruta-inexistente');

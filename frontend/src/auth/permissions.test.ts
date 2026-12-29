@@ -29,6 +29,7 @@ describe('permisos por rol', () => {
     expect(permissionForPath('/areas/PLA-PRO?tab=1')).toBe('areas:read');
     expect(permissionForPath('/organization')).toBe('organization:read');
     expect(permissionForPath('/organization?employee=EMP-0001')).toBe('organization:read');
+    expect(permissionForPath('/operations')).toBe('operations:read');
     expect(permissionForPath('/digital-twin?installation=INST-TAJO-01')).toBe('digital_twin:read');
     expect(permissionForPath('/processes?stage=MOL')).toBe('processes:read');
     expect(permissionForPath('/governance')).toBe('governance:read');

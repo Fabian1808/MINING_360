@@ -92,3 +92,30 @@ class DatasetRecord(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class ImportJob(Base):
+    __tablename__ = "import_jobs"
+    __table_args__ = (UniqueConstraint("code", name="uq_import_jobs_code"), {"schema": "governance"})
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(30), nullable=False)
+    source_system: Mapped[str] = mapped_column(String(60), nullable=False)
+    dataset_code: Mapped[str | None] = mapped_column(String(60))
+    file_name: Mapped[str] = mapped_column(String(240), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="completado")
+    rows_total: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rows_loaded: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rows_duplicated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rows_rejected: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[str] = mapped_column(String(160), nullable=False)
+    error_summary: Mapped[str | None] = mapped_column(Text)
+    quality_note: Mapped[str | None] = mapped_column(Text)
+    dataset_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("governance.datasets.id"), nullable=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

@@ -26,6 +26,8 @@ SCHEMAS: tuple[str, ...] = (
     "processes",
     "iam",
     "audit",
+    "commercial",
+    "hr",
 )
 
 

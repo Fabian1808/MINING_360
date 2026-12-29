@@ -8,6 +8,7 @@ from app.api.v1 import (
     executive,
     governance,
     management,
+    operations,
     organization,
     processes,
     search,
@@ -20,6 +21,7 @@ api_router.include_router(auth.router)
 api_router.include_router(executive.router)
 api_router.include_router(areas.router)
 api_router.include_router(organization.router)
+api_router.include_router(operations.router)
 api_router.include_router(digital_twin.router)
 api_router.include_router(processes.router)
 api_router.include_router(governance.router)

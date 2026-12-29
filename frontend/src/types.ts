@@ -537,3 +537,287 @@ export interface EmployeeDetailResponse {
   manager: EmployeeRead | null;
   direct_reports: EmployeeRead[];
 }
+
+export interface OperationsSummary {
+  production_days: number;
+  latest_processed_tpd: number | null;
+  latest_recovery_pct: number | null;
+  latest_unit_cost_usd_lb: number | null;
+  total_mined_tonnes: number;
+  total_processed_tonnes: number;
+  total_concentrate_tonnes: number;
+  total_copper_fine_tonnes: number;
+  work_orders_total: number;
+  work_orders_open: number;
+  work_orders_overdue: number;
+  suppliers_total: number;
+  purchase_requests_total: number;
+  purchase_orders_total: number;
+  purchase_orders_committed_usd: number;
+  customers_total: number;
+  shipments_total: number;
+  shipments_delivered: number;
+  sales_revenue_usd: number;
+  environmental_records: number;
+  environmental_non_compliant: number;
+  safety_actions_total: number;
+  safety_actions_open: number;
+  latest_headcount: number;
+  latest_active_headcount: number;
+  trainings_total: number;
+  milestones_total: number;
+  milestones_completed: number;
+  milestones_overdue: number;
+  import_jobs_total: number;
+  import_rows_loaded: number;
+  import_rows_rejected: number;
+  import_rows_duplicated: number;
+}
+
+export interface MonthlyProductionPoint {
+  month: string;
+  label: string;
+  days: number;
+  mined_tonnes: number;
+  processed_tonnes: number;
+  processed_tpd: number;
+  concentrate_tonnes: number;
+  copper_fine_tonnes: number;
+  recovery_pct: number;
+  head_grade_pct: number;
+  energy_kwh: number;
+  water_m3: number;
+  energy_kwh_per_t: number | null;
+  water_m3_per_t: number | null;
+  unit_cost_usd_lb: number;
+}
+
+export interface WorkOrderItem {
+  code: string;
+  asset_code: string | null;
+  asset_name: string | null;
+  area_code: string | null;
+  title: string;
+  work_type: string;
+  priority: string;
+  status: string;
+  scheduled_date: string;
+  completed_date: string | null;
+  cost_usd: number;
+}
+
+export interface SupplierItem {
+  code: string;
+  name: string;
+  category: string;
+  country: string;
+  rating: number;
+  is_critical: boolean;
+  status: string;
+}
+
+export interface PurchaseOrderItem {
+  code: string;
+  supplier_code: string | null;
+  supplier_name: string | null;
+  area_code: string | null;
+  description: string;
+  quantity: number;
+  total_amount: number;
+  currency: string;
+  issue_date: string;
+  expected_date: string;
+  status: string;
+}
+
+export interface PurchaseRequestItem {
+  code: string;
+  area_code: string | null;
+  requester_name: string;
+  description: string;
+  estimated_amount: number;
+  required_date: string;
+  priority: string;
+  status: string;
+}
+
+export interface ShipmentItem {
+  code: string;
+  customer_code: string | null;
+  customer_name: string | null;
+  product: string;
+  quantity_dry_tonnes: number;
+  copper_grade_pct: number;
+  destination_port: string;
+  departure_date: string;
+  arrival_date: string | null;
+  status: string;
+}
+
+export interface SaleItem {
+  code: string;
+  customer_code: string | null;
+  shipment_code: string | null;
+  sale_date: string;
+  product: string;
+  quantity_tonnes: number;
+  price_usd_per_tonne: number;
+  revenue_usd: number;
+  currency: string;
+  status: string;
+}
+
+export interface EnvironmentalMonitoringItem {
+  code: string;
+  station_name: string;
+  station_type: string;
+  area_code: string | null;
+  monitoring_date: string;
+  parameter: string;
+  value: number;
+  unit: string;
+  regulatory_limit: number | null;
+  compliance: string;
+}
+
+export interface ResourceConsumptionItem {
+  code: string;
+  area_code: string | null;
+  period_label: string;
+  resource_type: string;
+  quantity: number;
+  unit: string;
+  cost_usd: number | null;
+  intensity_per_tonne: number | null;
+}
+
+export interface SafetyActionItem {
+  code: string;
+  area_code: string | null;
+  title: string;
+  action_type: string;
+  priority: string;
+  owner_name: string;
+  due_date: string;
+  status: string;
+  completion_pct: number;
+}
+
+export interface HeadcountItem {
+  gerencia_code: string;
+  gerencia_name: string;
+  period_label: string;
+  headcount: number;
+  active_headcount: number;
+  absenteeism_pct: number;
+  overtime_hours: number;
+}
+
+export interface TrainingItem {
+  code: string;
+  title: string;
+  training_type: string;
+  gerencia_code: string;
+  gerencia_name: string;
+  start_date: string;
+  end_date: string;
+  hours: number;
+  participants: number;
+  completion_pct: number;
+  status: string;
+}
+
+export interface MilestoneItem {
+  code: string;
+  project_code: string | null;
+  project_name: string | null;
+  name: string;
+  due_date: string;
+  actual_date: string | null;
+  planned_weight_pct: number;
+  completion_pct: number;
+  status: string;
+  owner_role: string | null;
+}
+
+export interface ImportJobItem {
+  code: string;
+  source_system: string;
+  dataset_code: string | null;
+  file_name: string;
+  status: string;
+  rows_total: number;
+  rows_loaded: number;
+  rows_duplicated: number;
+  rows_rejected: number;
+  started_at: string | null;
+  created_by: string;
+  error_summary: string | null;
+}
+
+export interface OperationsOverview {
+  classification: 'synthetic_demo';
+  classification_label: string;
+  as_of: string;
+  unit_code: string;
+  unit_name: string;
+  banner: string;
+  summary: OperationsSummary;
+  monthly_production: MonthlyProductionPoint[];
+  work_orders: {
+    total: number;
+    by_status: Record<string, number>;
+    by_type: Record<string, number>;
+    items: WorkOrderItem[];
+  };
+  supply: {
+    suppliers: SupplierItem[];
+    purchase_requests: PurchaseRequestItem[];
+    purchase_orders: PurchaseOrderItem[];
+  };
+  commercial: {
+    customers: Array<{ code: string; name: string; segment: string; country: string; status: string }>;
+    shipments: ShipmentItem[];
+    sales: SaleItem[];
+  };
+  hse: {
+    monitoring: EnvironmentalMonitoringItem[];
+    compliance_counts: Record<string, number>;
+    resource_consumption: ResourceConsumptionItem[];
+    safety_actions: SafetyActionItem[];
+  };
+  hr: {
+    latest_period_label: string | null;
+    latest_headcount: HeadcountItem[];
+    trainings: TrainingItem[];
+    attendance_metrics: Array<{ code: string; period_label: string; gerencia_code: string; absenteeism_pct: number }>;
+  };
+  projects: { milestones: MilestoneItem[] };
+  governance: { import_jobs: ImportJobItem[] };
+}
+
+export interface KpiSeriesPoint {
+  period_label: string;
+  period_start: string;
+  period_end: string;
+  value: number | null;
+}
+
+export interface KpiSeries {
+  code: string;
+  name: string;
+  unit: string | null;
+  domain_code: string;
+  assessment_mode: string;
+  target_value: number | null;
+  points: KpiSeriesPoint[];
+}
+
+export interface OperationsSeriesResponse {
+  classification: 'synthetic_demo';
+  classification_label: string;
+  as_of: string;
+  months: number;
+  periods: Array<{ period_start: string; period_end: string; period_label: string }>;
+  series: KpiSeries[];
+}
