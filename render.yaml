@@ -6,7 +6,7 @@
 # un proyecto gratuito de Neon pegando su cadena de conexión en DATABASE_URL.
 services:
   - type: web
-    name: mining360
+    name: MINING_360
     runtime: docker
     plan: free
     region: virginia
