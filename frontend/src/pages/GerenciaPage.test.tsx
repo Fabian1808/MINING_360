@@ -151,7 +151,7 @@ describe('GerenciaPage', () => {
     expect(screen.getAllByText('Dato sintético de demostración').length).toBeGreaterThan(0);
     expect(screen.getByText('Misión de la gerencia')).toBeInTheDocument();
     expect(screen.getByText('Carlos Demo')).toBeInTheDocument();
-    expect(screen.getByText('Gerente de Operaciones')).toBeInTheDocument();
+    expect(screen.getAllByText('Gerente de Operaciones').length).toBeGreaterThan(0);
     expect(screen.getByText('48,250 t/d')).toBeInTheDocument();
     expect(screen.getByText('88.1%')).toBeInTheDocument();
 
