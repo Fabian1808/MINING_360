@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  ArrowUpRight,
   Boxes,
   Building2,
   ChevronRight,
@@ -8,19 +9,26 @@ import {
   Eye,
   EyeOff,
   Filter,
+  GitBranch,
   Layers,
   MapPin,
   Network,
+  Package,
   RotateCcw,
   Tag,
+  UserRound,
+  Wrench,
   X,
 } from 'lucide-react';
 import { useApi } from '../hooks/useApi';
+import { getStoredUser } from '../lib/api';
+import { can, PERMISSIONS } from '../auth/permissions';
 import type {
   BreadcrumbItem,
   InstallationDetail,
   InstallationSummary,
   SceneResponse,
+  User,
 } from '../types';
 import {
   formatCurrencyUsd,
@@ -93,6 +101,8 @@ function DetailPanel({
     { id: 'negocio', label: 'Negocio', count: detail.contracts.length + detail.projects.length + detail.incidents.length },
     { id: 'datos', label: 'Datos', count: detail.datasets.length },
   ];
+  const canReadGerencias = can(getStoredUser<User>(), PERMISSIONS.gerenciasRead);
+  const { maintenance, supply } = detail;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -185,6 +195,236 @@ function DetailPanel({
       <div className="scroll-area min-h-0 flex-1 p-4">
         {tab === 'resumen' && (
           <div className="space-y-3">
+            <div className="rounded-sm border border-ink-700 bg-ink-900/50 p-3">
+              <p className="eyebrow flex items-center gap-1.5">
+                <UserRound className="h-3.5 w-3.5 text-brand" aria-hidden />
+                Responsable y vínculos
+              </p>
+              {detail.responsible ? (
+                <div className="mt-2 rounded-sm border border-ink-700 bg-ink-950/50 p-2.5">
+                  <p className="text-sm font-medium text-ink-100">{detail.responsible.full_name}</p>
+                  <p className="text-xs text-ink-300">{detail.responsible.position}</p>
+                  <p className="mt-0.5 break-all font-mono text-[0.62rem] text-ink-400">
+                    {detail.responsible.code} · {detail.responsible.email}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-ink-400">
+                  Sin responsable asignado en el organigrama para esta área.
+                </p>
+              )}
+              {detail.gerencia_manager && (
+                <p className="mt-2 text-[0.68rem] text-ink-400">
+                  Titular de la gerencia:{' '}
+                  <span className="text-ink-200">{detail.gerencia_manager.full_name}</span> (
+                  {detail.gerencia_manager.position})
+                </p>
+              )}
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {detail.responsible && (
+                  <Link
+                    to={`/organization?employee=${detail.responsible.code}`}
+                    className="inline-flex items-center gap-1 rounded-sm border border-ink-600 px-2 py-1 text-[0.68rem] text-ink-200 transition hover:border-brand hover:text-brand-bright"
+                  >
+                    Ver responsable en organigrama
+                    <ArrowUpRight className="h-3 w-3" aria-hidden />
+                  </Link>
+                )}
+                {inst.gerencia_code && (
+                  <Link
+                    to={`/organization?gerencia=${inst.gerencia_code}`}
+                    className="inline-flex items-center gap-1 rounded-sm border border-ink-600 px-2 py-1 text-[0.68rem] text-ink-200 transition hover:border-brand hover:text-brand-bright"
+                  >
+                    Ver organigrama de la gerencia
+                  </Link>
+                )}
+                {inst.gerencia_code && canReadGerencias && (
+                  <Link
+                    to={`/gerencias/${inst.gerencia_code}`}
+                    className="inline-flex items-center gap-1 rounded-sm border border-brand/40 bg-brand/10 px-2 py-1 text-[0.68rem] text-brand-bright transition hover:border-brand"
+                  >
+                    Abrir módulo de gerencia
+                    <ArrowUpRight className="h-3 w-3" aria-hidden />
+                  </Link>
+                )}
+                <Link
+                  to={`/areas/${detail.area_code}`}
+                  className="inline-flex items-center gap-1 rounded-sm border border-ink-600 px-2 py-1 text-[0.68rem] text-ink-200 transition hover:border-brand hover:text-brand-bright"
+                >
+                  Ver área
+                  <ArrowUpRight className="h-3 w-3" aria-hidden />
+                </Link>
+              </div>
+              <div className="mt-3 border-t border-ink-800 pt-2.5">
+                <p className="eyebrow flex items-center gap-1.5">
+                  <GitBranch className="h-3.5 w-3.5 text-brand" aria-hidden />
+                  Procesos enlazados
+                </p>
+                {detail.process_stages.length === 0 ? (
+                  <p className="mt-1 text-[0.68rem] text-ink-400">
+                    Sin etapas de la cadena de valor asociadas a esta instalación.
+                  </p>
+                ) : (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {detail.process_stages.map((stage) => (
+                      <Link
+                        key={stage.code}
+                        to={`/processes?stage=${stage.code}`}
+                        className="inline-flex items-center gap-1 rounded-sm border border-ink-600 px-2 py-1 text-[0.68rem] text-ink-200 transition hover:border-brand hover:text-brand-bright"
+                      >
+                        {String(stage.sequence).padStart(2, '0')} · {stage.name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                <Link
+                  to="/processes"
+                  className="mt-2 inline-flex text-[0.68rem] text-brand-bright hover:underline"
+                >
+                  Ver cadena de valor completa
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-sm border border-ink-700 bg-ink-900/50 p-3">
+              <div className="flex items-start justify-between gap-2">
+                <p className="eyebrow flex items-center gap-1.5">
+                  <Wrench className="h-3.5 w-3.5 text-brand" aria-hidden />
+                  Mantenimiento
+                </p>
+                <span className="text-[0.62rem] text-ink-400">
+                  {maintenance.open_count} abiertas · {maintenance.overdue_count} vencidas
+                </span>
+              </div>
+              {maintenance.total_count === 0 ? (
+                <p className="mt-2 text-xs text-ink-400">
+                  Sin datos: no hay órdenes de trabajo asociadas a esta instalación o su área.
+                </p>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  <div className="rounded-sm border border-ink-700 bg-ink-950/50 p-2.5">
+                    <p className="eyebrow">Último mantenimiento</p>
+                    {maintenance.last_completed ? (
+                      <div className="mt-1 text-[0.72rem] text-ink-300">
+                        <p className="text-sm text-ink-100">{maintenance.last_completed.title}</p>
+                        <p className="mt-0.5 font-mono text-[0.62rem] text-ink-400">
+                          {maintenance.last_completed.code}
+                          {maintenance.last_completed.asset_code
+                            ? ` · ${maintenance.last_completed.asset_code}`
+                            : ''}
+                        </p>
+                        <p className="mt-1">
+                          {maintenance.last_completed.work_type_label} ·{' '}
+                          {maintenance.last_completed.completed_date
+                            ? formatDate(maintenance.last_completed.completed_date)
+                            : 'Sin fecha'}{' '}
+                          · {formatCurrencyUsd(maintenance.last_completed.cost_usd, true)}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-xs text-ink-400">
+                        Sin datos de mantenimientos cerrados.
+                      </p>
+                    )}
+                  </div>
+                  <div className="rounded-sm border border-ink-700 bg-ink-950/50 p-2.5">
+                    <p className="eyebrow">Próximo mantenimiento</p>
+                    {maintenance.next_scheduled ? (
+                      <div className="mt-1 text-[0.72rem] text-ink-300">
+                        <p className="text-sm text-ink-100">{maintenance.next_scheduled.title}</p>
+                        <p className="mt-0.5 font-mono text-[0.62rem] text-ink-400">
+                          {maintenance.next_scheduled.code}
+                          {maintenance.next_scheduled.asset_code
+                            ? ` · ${maintenance.next_scheduled.asset_code}`
+                            : ''}
+                        </p>
+                        <p className="mt-1">
+                          {maintenance.next_scheduled.status_label} ·{' '}
+                          {formatDate(maintenance.next_scheduled.scheduled_date)}
+                          {maintenance.next_scheduled.is_overdue && (
+                            <span className="ml-1 text-red-300">· Vencida</span>
+                          )}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-xs text-ink-400">
+                        Sin próximo mantenimiento programado.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-sm border border-ink-700 bg-ink-900/50 p-3">
+              <div className="flex items-start justify-between gap-2">
+                <p className="eyebrow flex items-center gap-1.5">
+                  <Package className="h-3.5 w-3.5 text-brand" aria-hidden />
+                  Stock y compras
+                </p>
+                <span className="text-[0.62rem] text-ink-400">
+                  {supply.materials_total} materiales · {supply.materials_low_stock} bajo mínimo
+                </span>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="rounded-sm border border-ink-700 bg-ink-950/50 p-2">
+                  <p className="text-[0.62rem] uppercase tracking-wider text-ink-400">Materiales críticos</p>
+                  <p className="num mt-0.5 text-sm font-semibold text-ink-100">
+                    {supply.critical_materials_total}
+                  </p>
+                </div>
+                <div className="rounded-sm border border-ink-700 bg-ink-950/50 p-2">
+                  <p className="text-[0.62rem] uppercase tracking-wider text-ink-400">En riesgo</p>
+                  <p className="num mt-0.5 text-sm font-semibold text-ink-100">{supply.materials_at_risk}</p>
+                </div>
+                <div className="rounded-sm border border-ink-700 bg-ink-950/50 p-2">
+                  <p className="text-[0.62rem] uppercase tracking-wider text-ink-400">OC pendientes</p>
+                  <p className="num mt-0.5 text-sm font-semibold text-ink-100">
+                    {supply.pending_orders_count}
+                  </p>
+                  <p className="num text-[0.62rem] text-ink-400">
+                    {formatCurrencyUsd(supply.pending_orders_amount_usd, true)}
+                  </p>
+                </div>
+              </div>
+              {supply.purchase_orders.length === 0 ? (
+                <p className="mt-2 text-xs text-ink-400">
+                  Sin datos: no hay órdenes de compra pendientes para esta instalación o su área.
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-1.5">
+                  {supply.purchase_orders.map((order) => (
+                    <li
+                      key={order.code}
+                      className="rounded-sm border border-ink-700 bg-ink-950/50 p-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-ink-100">{order.description}</p>
+                          <p className="mt-0.5 font-mono text-[0.62rem] text-ink-400">
+                            {order.code}
+                            {order.supplier_name ? ` · ${order.supplier_name}` : ''}
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-sm border border-ink-600 px-1.5 py-0.5 text-[0.62rem] font-medium uppercase tracking-wide text-ink-200">
+                          {order.status_label}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[0.68rem] text-ink-300">
+                        {formatDecimal(order.quantity, 2)} {order.unit ?? ''} ·{' '}
+                        {formatCurrencyUsd(order.total_amount, true)} · {order.expected_label}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {supply.pending_requests_count > 0 && (
+                <p className="mt-2 text-[0.68rem] text-ink-400">
+                  {supply.pending_requests_count} solicitudes de compra pendientes en el área.
+                </p>
+              )}
+            </div>
+
             {detail.children.length > 0 && (
               <div className="rounded-sm border border-brand/30 bg-brand/5 p-3">
                 <p className="eyebrow flex items-center gap-1.5">
@@ -410,7 +650,7 @@ export function DigitalTwinPage() {
   const [activeLayers, setActiveLayers] = useState<Set<string>>(new Set());
   const [layersInitialized, setLayersInitialized] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
-  const [gerenciaFilter, setGerenciaFilter] = useState('');
+  const [gerenciaFilter, setGerenciaFilter] = useState(searchParams.get('gerencia') ?? '');
   const [cameraGoal, setCameraGoal] = useState<CameraGoal>({ position: [92, 78, 122], target: [4, -6, 2], nonce: 0 });
   const nonceRef = useRef(0);
   const [glSupported] = useState<boolean>(() => webglAvailable());
@@ -425,22 +665,29 @@ export function DigitalTwinPage() {
     setLayersInitialized(true);
   }, [scene, layersInitialized]);
 
-  // Mantiene el parámetro de URL alineado con la selección actual.
+  // Mantiene los parámetros de URL alineados con la selección y el filtro actuales.
   useEffect(() => {
-    const current = searchParams.get('installation');
-    if (selectedCode && current !== selectedCode) {
-      setSearchParams({ installation: selectedCode }, { replace: true });
-    } else if (!selectedCode && current) {
-      setSearchParams({}, { replace: true });
-    }
+    const currentInstallation = searchParams.get('installation');
+    const currentGerencia = searchParams.get('gerencia') ?? '';
+    if ((selectedCode ?? null) === currentInstallation && gerenciaFilter === currentGerencia) return;
+    const next = new URLSearchParams(searchParams);
+    if (selectedCode) next.set('installation', selectedCode);
+    else next.delete('installation');
+    if (gerenciaFilter) next.set('gerencia', gerenciaFilter);
+    else next.delete('gerencia');
+    setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCode]);
+  }, [selectedCode, gerenciaFilter]);
 
-  // Si la URL cambia (por ejemplo, desde el buscador global), sincroniza la selección.
+  // Si la URL cambia (por ejemplo, desde Gerencias u Organigrama), sincroniza la selección y el filtro.
   useEffect(() => {
     const fromUrl = searchParams.get('installation');
     if (fromUrl && fromUrl !== selectedCode) {
       setSelectedCode(fromUrl);
+    }
+    const gerenciaFromUrl = searchParams.get('gerencia') ?? '';
+    if (gerenciaFromUrl !== gerenciaFilter) {
+      setGerenciaFilter(gerenciaFromUrl);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);

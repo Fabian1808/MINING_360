@@ -229,6 +229,66 @@ def test_critical_installation_detail_reflects_worst_kpi(
     assert any(kpi["status"] == "critico" for kpi in body["kpis"])
 
 
+def test_installation_detail_integrates_responsible_maintenance_supply_and_processes(
+    client: TestClient, auth_headers: dict[str, str]
+):
+    response = client.get(f"{API}/digital-twin/installations/INST-PLANTA-01", headers=auth_headers)
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    responsible = body["responsible"]
+    assert responsible is not None
+    assert responsible["code"] == "EMP-0032"
+    assert responsible["area_code"] == "PLA-PRO"
+    assert responsible["status"] == "activo"
+    assert responsible["email"].endswith("@mineraandes360.demo")
+
+    gerencia_manager = body["gerencia_manager"]
+    assert gerencia_manager is not None
+    assert gerencia_manager["code"] == "EMP-0017"
+    assert gerencia_manager["gerencia_code"] == "GER-OPS"
+
+    assert [stage["code"] for stage in body["process_stages"]] == ["MOL", "PRO", "CON"]
+    assert [stage["sequence"] for stage in body["process_stages"]] == [8, 9, 10]
+
+    maintenance = body["maintenance"]
+    assert maintenance["total_count"] > 0
+    assert maintenance["open_count"] > 0
+    assert maintenance["overdue_count"] <= maintenance["open_count"]
+    assert maintenance["last_completed"] is not None
+    assert maintenance["last_completed"]["status"] == "cerrada"
+    assert maintenance["last_completed"]["completed_date"]
+    assert maintenance["next_scheduled"] is not None
+    assert maintenance["next_scheduled"]["scheduled_date"] >= "2026-12-27"
+
+    supply = body["supply"]
+    assert supply["materials_total"] > 0
+    assert supply["materials_at_risk"] > 0
+    assert supply["materials_low_stock"] + supply["materials_at_risk"] > 0
+    assert supply["critical_materials_total"] > 0
+    assert supply["pending_orders_count"] > 0
+    assert supply["pending_orders_amount_usd"] > 0
+    assert supply["purchase_orders"]
+    order_codes = {order["code"] for order in supply["purchase_orders"]}
+    assert "PO-2026-0004" in order_codes
+    assert all(order["status"] in {"emitida", "aprobada", "en_transito"} for order in supply["purchase_orders"])
+    assert all(order["expected_label"] for order in supply["purchase_orders"])
+    assert "DS-DEMO-LOG-2026-12" in {item["code"] for item in body["datasets"]}
+
+
+def test_installation_detail_resolves_responsible_up_the_area_chain(
+    client: TestClient, auth_headers: dict[str, str]
+):
+    body = client.get(f"{API}/digital-twin/installations/INST-TAJO-01", headers=auth_headers).json()
+    responsible = body["responsible"]
+    assert responsible is not None
+    assert responsible["code"] == "EMP-0026"
+    assert responsible["area_code"] == "MIN-OP"
+    assert responsible["manager_code"] == "EMP-0017"
+    assert body["gerencia_manager"]["code"] == "EMP-0017"
+    assert body["process_stages"] == []
+
+
 def test_installation_detail_returns_404_for_unknown_code(
     client: TestClient, auth_headers: dict[str, str]
 ):

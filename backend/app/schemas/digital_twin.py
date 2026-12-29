@@ -1,8 +1,9 @@
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.kpi import DatasetRef, KpiRead
+from app.schemas.org_chart import EmployeeRead
 
 
 class LayerRead(BaseModel):
@@ -126,6 +127,65 @@ class IncidentRead(BaseModel):
     status: str
 
 
+class WorkOrderRead(BaseModel):
+    code: str
+    title: str
+    asset_code: str | None = None
+    asset_name: str | None = None
+    area_code: str | None = None
+    work_type: str
+    work_type_label: str
+    priority: str
+    status: str
+    status_label: str
+    scheduled_date: str
+    completed_date: str | None = None
+    cost_usd: float = 0.0
+    is_overdue: bool = False
+
+
+class MaintenanceSummary(BaseModel):
+    last_completed: WorkOrderRead | None = None
+    next_scheduled: WorkOrderRead | None = None
+    open_count: int = 0
+    overdue_count: int = 0
+    total_count: int = 0
+
+
+class PurchaseOrderRead(BaseModel):
+    code: str
+    description: str
+    supplier_name: str | None = None
+    material_code: str | None = None
+    material_name: str | None = None
+    quantity: float
+    unit: str | None = None
+    total_amount: float
+    currency: str = "USD"
+    issue_date: str
+    expected_date: str
+    expected_label: str
+    status: str
+    status_label: str
+
+
+class SupplySummary(BaseModel):
+    materials_total: int = 0
+    materials_low_stock: int = 0
+    materials_at_risk: int = 0
+    critical_materials_total: int = 0
+    pending_orders_count: int = 0
+    pending_orders_amount_usd: float = 0.0
+    pending_requests_count: int = 0
+    purchase_orders: list[PurchaseOrderRead] = Field(default_factory=list)
+
+
+class ProcessStageLink(BaseModel):
+    code: str
+    name: str
+    sequence: int
+
+
 class InstallationDetail(BaseModel):
     installation: InstallationSummary
     area_code: str
@@ -143,6 +203,11 @@ class InstallationDetail(BaseModel):
     datasets: list[DatasetRef]
     data_available: bool
     availability_note: str
+    responsible: EmployeeRead | None = None
+    gerencia_manager: EmployeeRead | None = None
+    process_stages: list[ProcessStageLink] = Field(default_factory=list)
+    maintenance: MaintenanceSummary = Field(default_factory=MaintenanceSummary)
+    supply: SupplySummary = Field(default_factory=SupplySummary)
 
 
 class CameraHome(BaseModel):

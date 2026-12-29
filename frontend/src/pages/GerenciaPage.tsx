@@ -318,12 +318,20 @@ export function GerenciaPage() {
               <Users className="h-3.5 w-3.5 text-brand" aria-hidden />
               {gerencia.headcount} colaboradores sintéticos registrados en el organigrama.
             </p>
-            <Link
-              to={`/organization?gerencia=${gerencia.code}`}
-              className="mt-2 inline-flex text-xs font-medium text-brand-bright hover:underline"
-            >
-              Ver organigrama de la gerencia
-            </Link>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <Link
+                to={`/organization?gerencia=${gerencia.code}`}
+                className="inline-flex text-xs font-medium text-brand-bright hover:underline"
+              >
+                Ver organigrama de la gerencia
+              </Link>
+              <Link
+                to={`/digital-twin?gerencia=${gerencia.code}`}
+                className="inline-flex text-xs font-medium text-brand-bright hover:underline"
+              >
+                Ver instalaciones en 3D
+              </Link>
+            </div>
           </div>
         </Panel>
       </div>

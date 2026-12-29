@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
+  ArrowUpRight,
   Briefcase,
   CalendarDays,
   ChevronDown,
@@ -15,7 +16,9 @@ import {
   Users,
 } from 'lucide-react';
 import { useApi } from '../hooks/useApi';
-import type { EmployeeNode, OrgChartResponse } from '../types';
+import { getStoredUser } from '../lib/api';
+import { can, PERMISSIONS } from '../auth/permissions';
+import type { EmployeeNode, OrgChartResponse, User } from '../types';
 import { EMPLOYEE_STATUS_META, formatDate, formatNumber, normalizeText } from '../lib/format';
 import { DataBannerStrip, EmptyState, ErrorState, LoadingState, Panel, StatTile } from '../components/ui';
 
@@ -171,7 +174,7 @@ export function OrganizationPage() {
   const { data, loading, error, reload } = useApi<OrgChartResponse>('/organization/org-chart');
   const [searchParams, setSearchParams] = useSearchParams();
   const [term, setTerm] = useState('');
-  const [selectedGerencia, setSelectedGerencia] = useState<string | null>(null);
+  const [selectedGerencia, setSelectedGerencia] = useState<string | null>(searchParams.get('gerencia'));
   const [selectedCode, setSelectedCode] = useState<string | null>(searchParams.get('employee'));
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const initialized = useRef(false);
@@ -204,6 +207,18 @@ export function OrganizationPage() {
       setExpanded((current) => new Set([...current, ...ancestors]));
     }
   }, [employeeParam, nodeMap, parentMap]);
+
+  const gerenciaParam = searchParams.get('gerencia');
+  useEffect(() => {
+    if (!data || !gerenciaParam) return;
+    const summary = data.gerencias.find((item) => item.code === gerenciaParam);
+    if (!summary) return;
+    setSelectedGerencia(gerenciaParam);
+    if (summary.manager && !searchParams.get('employee')) {
+      setSelectedCode(summary.manager.code);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gerenciaParam, data]);
 
   const normalizedTerm = normalizeText(term.trim());
   const scopedRoots = useMemo(() => {
@@ -242,11 +257,20 @@ export function OrganizationPage() {
 
   function selectGerencia(code: string | null) {
     setSelectedGerencia(code);
-    if (!code || !data) return;
-    const summary = data.gerencias.find((item) => item.code === code);
+    const summary = code && data ? data.gerencias.find((item) => item.code === code) : null;
     if (summary?.manager) {
-      selectEmployee(summary.manager.code);
+      setSelectedCode(summary.manager.code);
     }
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (code) next.set('gerencia', code);
+        else next.delete('gerencia');
+        if (summary?.manager) next.set('employee', summary.manager.code);
+        return next;
+      },
+      { replace: true },
+    );
   }
 
   function expandAll() {
@@ -491,6 +515,33 @@ export function OrganizationPage() {
                     label="Fecha de ingreso"
                     value={formatDate(selected.hire_date)}
                   />
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {selected.area_code && (
+                    <Link
+                      to={`/areas/${selected.area_code}`}
+                      className="inline-flex items-center gap-1 rounded-sm border border-ink-600 px-2 py-1 text-[0.68rem] text-ink-200 transition hover:border-brand hover:text-brand-bright"
+                    >
+                      Ver área
+                      <ArrowUpRight className="h-3 w-3" aria-hidden />
+                    </Link>
+                  )}
+                  <Link
+                    to={`/digital-twin?gerencia=${selected.gerencia_code}`}
+                    className="inline-flex items-center gap-1 rounded-sm border border-ink-600 px-2 py-1 text-[0.68rem] text-ink-200 transition hover:border-brand hover:text-brand-bright"
+                  >
+                    Instalaciones en 3D
+                  </Link>
+                  {can(getStoredUser<User>(), PERMISSIONS.gerenciasRead) && (
+                    <Link
+                      to={`/gerencias/${selected.gerencia_code}`}
+                      className="inline-flex items-center gap-1 rounded-sm border border-brand/40 bg-brand/10 px-2 py-1 text-[0.68rem] text-brand-bright transition hover:border-brand"
+                    >
+                      Módulo de gerencia
+                      <ArrowUpRight className="h-3 w-3" aria-hidden />
+                    </Link>
+                  )}
                 </div>
 
                 <div>

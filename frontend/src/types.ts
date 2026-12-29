@@ -372,6 +372,65 @@ export interface BreadcrumbItem {
   status_kind: KpiStatus | null;
 }
 
+export interface WorkOrderRead {
+  code: string;
+  title: string;
+  asset_code: string | null;
+  asset_name: string | null;
+  area_code: string | null;
+  work_type: string;
+  work_type_label: string;
+  priority: string;
+  status: string;
+  status_label: string;
+  scheduled_date: string;
+  completed_date: string | null;
+  cost_usd: number;
+  is_overdue: boolean;
+}
+
+export interface MaintenanceSummary {
+  last_completed: WorkOrderRead | null;
+  next_scheduled: WorkOrderRead | null;
+  open_count: number;
+  overdue_count: number;
+  total_count: number;
+}
+
+export interface PurchaseOrderRead {
+  code: string;
+  description: string;
+  supplier_name: string | null;
+  material_code: string | null;
+  material_name: string | null;
+  quantity: number;
+  unit: string | null;
+  total_amount: number;
+  currency: string;
+  issue_date: string;
+  expected_date: string;
+  expected_label: string;
+  status: string;
+  status_label: string;
+}
+
+export interface SupplySummary {
+  materials_total: number;
+  materials_low_stock: number;
+  materials_at_risk: number;
+  critical_materials_total: number;
+  pending_orders_count: number;
+  pending_orders_amount_usd: number;
+  pending_requests_count: number;
+  purchase_orders: PurchaseOrderRead[];
+}
+
+export interface ProcessStageLink {
+  code: string;
+  name: string;
+  sequence: number;
+}
+
 export interface InstallationDetail {
   installation: InstallationSummary;
   area_code: string;
@@ -389,6 +448,11 @@ export interface InstallationDetail {
   datasets: DatasetRef[];
   data_available: boolean;
   availability_note: string;
+  responsible: EmployeeRead | null;
+  gerencia_manager: EmployeeRead | null;
+  process_stages: ProcessStageLink[];
+  maintenance: MaintenanceSummary;
+  supply: SupplySummary;
 }
 
 export interface StageRead {
@@ -398,6 +462,7 @@ export interface StageRead {
   short_description: string;
   area_code: string;
   area_name: string;
+  gerencia_code?: string | null;
   installation_code: string | null;
   inputs: string[];
   outputs: string[];

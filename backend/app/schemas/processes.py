@@ -8,6 +8,7 @@ class StageRead(BaseModel):
     short_description: str
     area_code: str
     area_name: str
+    gerencia_code: str | None = None
     installation_code: str | None = None
     inputs: list[str]
     outputs: list[str]

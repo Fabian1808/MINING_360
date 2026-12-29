@@ -169,6 +169,10 @@ describe('GerenciaPage', () => {
       'href',
       '/organization?gerencia=GER-OPS',
     );
+    expect(screen.getByRole('link', { name: 'Ver instalaciones en 3D' })).toHaveAttribute(
+      'href',
+      '/digital-twin?gerencia=GER-OPS',
+    );
     expect(screen.getByText(syntheticDataset.code)).toBeInTheDocument();
 
     const requested = String(fetchMock.mock.calls[0][0]);

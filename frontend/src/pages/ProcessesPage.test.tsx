@@ -58,6 +58,14 @@ describe('ProcessesPage', () => {
     );
     expect(screen.getByText('Flujos entrantes (2)')).toBeInTheDocument();
     expect(screen.getByText('Flujos salientes (0)')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Instalaciones en 3D' })).toHaveAttribute(
+      'href',
+      '/digital-twin?gerencia=GER-OPS',
+    );
+    expect(screen.getByRole('link', { name: 'Organigrama de la gerencia' })).toHaveAttribute(
+      'href',
+      '/organization?gerencia=GER-OPS',
+    );
   });
 
   it('abre directamente la etapa indicada en ?stage=', () => {

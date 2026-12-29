@@ -234,4 +234,18 @@ describe('OrganizationPage', () => {
     expect(screen.getAllByText('Analista de Planeamiento').length).toBeGreaterThan(0);
     expect(screen.getByText('rosa.demo@mineraandes360.demo')).toBeInTheDocument();
   });
+
+  it('filtra y selecciona gerencia desde ?gerencia= y enlaza al gemelo digital', async () => {
+    mockApi();
+    renderPage('/organization?gerencia=GER-GG');
+
+    expect(await screen.findByRole('heading', { name: 'Ana Demo' })).toBeInTheDocument();
+    expect(screen.queryByText('Carlos Demo')).not.toBeInTheDocument();
+    expect(screen.getByText('Mostrando 3 de 4 colaboradores')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ver área/ })).toHaveAttribute('href', '/areas/COR-GG');
+    expect(screen.getByRole('link', { name: /Instalaciones en 3D/ })).toHaveAttribute(
+      'href',
+      '/digital-twin?gerencia=GER-GG',
+    );
+  });
 });

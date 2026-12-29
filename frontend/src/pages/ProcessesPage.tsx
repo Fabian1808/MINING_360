@@ -12,7 +12,9 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useApi } from '../hooks/useApi';
-import type { FlowRead, StageRead, ValueChainResponse } from '../types';
+import { getStoredUser } from '../lib/api';
+import { can, PERMISSIONS } from '../auth/permissions';
+import type { FlowRead, StageRead, User, ValueChainResponse } from '../types';
 import { formatDate } from '../lib/format';
 import { ValueChainGraph } from '../components/ValueChainGraph';
 import { EmptyState, ErrorState, LoadingState, Panel } from '../components/ui';
@@ -117,6 +119,7 @@ function StageDetail({
   const stageName = (code: string) => stages.find((s) => s.code === code)?.name ?? code;
   const incoming = flows.filter((flow) => flow.to_stage_code === stage.code);
   const outgoing = flows.filter((flow) => flow.from_stage_code === stage.code);
+  const canReadGerencias = can(getStoredUser<User>(), PERMISSIONS.gerenciasRead);
 
   return (
     <Panel
@@ -138,6 +141,30 @@ function StageDetail({
           >
             Área responsable: {stage.area_name}
           </Link>
+          {stage.gerencia_code && canReadGerencias && (
+            <Link
+              to={`/gerencias/${stage.gerencia_code}`}
+              className="rounded-sm border border-ink-600 px-2 py-1 text-[0.68rem] text-ink-200 hover:border-ink-400 hover:text-white"
+            >
+              Gerencia: {stage.gerencia_code}
+            </Link>
+          )}
+          {stage.gerencia_code && (
+            <Link
+              to={`/digital-twin?gerencia=${stage.gerencia_code}`}
+              className="rounded-sm border border-ink-600 px-2 py-1 text-[0.68rem] text-ink-200 hover:border-ink-400 hover:text-white"
+            >
+              Instalaciones en 3D
+            </Link>
+          )}
+          {stage.gerencia_code && (
+            <Link
+              to={`/organization?gerencia=${stage.gerencia_code}`}
+              className="rounded-sm border border-ink-600 px-2 py-1 text-[0.68rem] text-ink-200 hover:border-ink-400 hover:text-white"
+            >
+              Organigrama de la gerencia
+            </Link>
+          )}
         </div>
       }
     >

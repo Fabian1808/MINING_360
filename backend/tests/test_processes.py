@@ -20,6 +20,7 @@ def test_value_chain_has_14_ordered_stages(client: TestClient, auth_headers: dic
         assert stage["short_description"]
         assert stage["area_code"]
         assert stage["area_name"] and stage["area_name"] != "Área no disponible"
+        assert stage["gerencia_code"].startswith("GER-")
         assert len(stage["inputs"]) >= 1
         assert len(stage["outputs"]) >= 1
         assert len(stage["resources"]) >= 1

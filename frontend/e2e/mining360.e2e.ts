@@ -118,6 +118,47 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByText('Subinstalaciones (6)')).toBeVisible();
   });
 
+  test('integración 360: panel 3D con responsable, mantenimiento, compras y enlaces cruzados', async ({ page }) => {
+    test.setTimeout(120_000);
+    await loginViaUi(page);
+    await page.goto('/digital-twin?installation=INST-PLANTA-01');
+    await expect(page.getByRole('heading', { name: 'Planta concentradora' })).toBeVisible();
+    await expect(page.getByText('Responsable y vínculos')).toBeVisible();
+    await expect(page.getByText('Superintendente de Planta Concentradora').first()).toBeVisible();
+    await expect(page.getByText('Stock y compras')).toBeVisible();
+    await expect(page.getByText('PO-2026-0004').first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver responsable en organigrama' })).toHaveAttribute(
+      'href',
+      '/organization?employee=EMP-0032',
+    );
+    await expect(page.getByRole('link', { name: 'Ver organigrama de la gerencia' })).toHaveAttribute(
+      'href',
+      '/organization?gerencia=GER-OPS',
+    );
+    await expect(page.getByRole('link', { name: /08 · Molienda/ })).toHaveAttribute(
+      'href',
+      '/processes?stage=MOL',
+    );
+
+    await page.getByRole('link', { name: 'Ver responsable en organigrama' }).click();
+    await expect(page).toHaveURL(/\/organization\?employee=EMP-0032$/);
+    await expect(page.getByText('Ficha del colaborador')).toBeVisible();
+    await page.getByRole('link', { name: 'Instalaciones en 3D' }).click();
+    await expect(page).toHaveURL(/\/digital-twin\?gerencia=GER-OPS$/);
+    await expect(page.getByLabel('Filtro por gerencia')).toHaveValue('GER-OPS');
+
+    await page.goto('/processes?stage=MOL');
+    await expect(page.getByRole('heading', { name: /Molienda/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Gerencia: GER-OPS' })).toHaveAttribute(
+      'href',
+      '/gerencias/GER-OPS',
+    );
+    await expect(page.getByRole('link', { name: 'Instalaciones en 3D' })).toHaveAttribute(
+      'href',
+      '/digital-twin?gerencia=GER-OPS',
+    );
+  });
+
   test('cadena de valor y gobernanza de datos', async ({ page }) => {
     await loginViaUi(page);
     await page.getByRole('link', { name: 'Cadena de Valor' }).click();
@@ -319,6 +360,10 @@ test.describe('MINING 360 · flujos principales', () => {
     await expect(page.getByRole('link', { name: 'Ver organigrama de la gerencia' })).toHaveAttribute(
       'href',
       '/organization?gerencia=GER-OPS',
+    );
+    await expect(page.getByRole('link', { name: 'Ver instalaciones en 3D' })).toHaveAttribute(
+      'href',
+      '/digital-twin?gerencia=GER-OPS',
     );
 
     await page.getByRole('link', { name: 'Operaciones', exact: true }).click();

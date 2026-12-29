@@ -132,8 +132,11 @@ src/
 | `/` | Centro de Control | Resumen ejecutivo (`executive:read`) |
 | `/areas` | Inventario de Áreas | 13 dominios, árbol jerárquico (`areas:read`) |
 | `/areas/:code` | Detalle de área | Múltiples secciones trazables (`areas:read`) |
-| `/digital-twin` | Gemelo Digital 3D | Acepta `?installation=CODIGO` (`digital_twin:read`) |
-| `/processes` | Cadena de Valor | Acepta `?stage=CODIGO` (`processes:read`) |
+| `/digital-twin` | Gemelo Digital 3D | Acepta `?installation=CODIGO` y `?gerencia=CODIGO` (`digital_twin:read`) |
+| `/organization` | Organigrama | Acepta `?employee=CODIGO` y `?gerencia=CODIGO` (`organization:read`) |
+| `/gerencias` | Gerencias | Listado de los 10 módulos por gerencia (`gerencias:read`) |
+| `/gerencias/:code` | Módulo de gerencia | Detalle con KPIs, gráficos, tablas, áreas y datasets (`gerencias:read`) |
+| `/processes` | Cadena de Valor | Acepta `?stage=CODIGO` (`processes:read`); enlaza a 3D, área, gerencia y organigrama |
 | `/scenarios` | Escenarios | Multi-KPI aislado (`scenarios:read`) |
 | `/management` | Gestión | Solicitudes, aprobaciones y conector ETL (`management:read`) |
 | `/governance` | Gobierno de Datos | Fuentes, datasets, notas (`governance:read`) |
@@ -158,19 +161,19 @@ src/
 
 ### Gemelo digital 3D
 
-- `MineScene.tsx` monta un `<Canvas>` R3F con iluminación, terreno procedural, tajo, rampa, camiones animados y 17 instalaciones.
+- `MineScene.tsx` monta un `<Canvas>` R3F con iluminación, terreno procedural, tajo, rampa, camiones animados y 29 instalaciones jerárquicas de 4 niveles.
 - Cada instalación tiene `model_key` y se dibuja con un modelo procedural en `models.tsx` (sin assets externos): tajo, camión, pala eléctrica, perforadora, chancadora, concentradora, relaves, botadero, stockpile, almacén, taller, oficinas, campamento, laboratorio, subestación, planta de agua y despacho.
 - Layout de la escena: tajo en `(-55, -18)` con radio 45, bancos cada 2 m y caída de pared 1.5 m; el resto de instalaciones se ubica con coordenadas `local_x/y/z`, rotación y escala.
 - **Capas:** 7 físicas (`infraestructura`, `produccion`, `equipos`, `transporte`, `energia`, `agua`, `logistica`) controlan visibilidad; 5 de insight (`seguridad`, `medio_ambiente`, `costos`, `riesgos`, `proyectos`) muestran badges sobre las instalaciones.
-- **Selección:** clic en el modelo o en la lista; `?installation=` abre la ficha directamente. Un `Html` unificado por instalación agrupa etiqueta, badges y ficha activa para evitar solapamientos.
+- **Selección:** clic en el modelo o en la lista; `?installation=` abre la ficha directamente y `?gerencia=` filtra la escena y el selector. Un `Html` unificado por instalación agrupa etiqueta, badges y ficha activa para evitar solapamientos.
 - **Foco de cámara:** `cameraGoalFor` calcula posición/objetivo; la cámara interpola suavemente.
 - **Resiliencia:** `SceneErrorBoundary` captura errores de render y `webglAvailable()` detecta soporte; si no hay WebGL se muestra un fallback accesible y la lista de instalaciones sigue operativa.
-- **Ficha:** panel lateral con estado, KPI, activos, materiales, contratos, proyectos, incidentes y datasets; si no hay datos muestra la nota `No hay indicadores ni registros operativos... no se inventan valores.`
+- **Ficha:** panel lateral con estado, KPI, activos, materiales, contratos, proyectos, incidentes y datasets; desde la Fase 6 añade responsable por cadena de áreas, titular de gerencia, último/próximo mantenimiento, stock y compras pendientes, etapas de proceso y enlaces a Organigrama, Gerencias (según `gerencias:read`), Áreas y Procesos. Si no hay datos muestra la nota `No hay indicadores ni registros operativos... no se inventan valores.`
 
 ### Cadena de valor
 
 - Línea de 14 etapas con selección persistida en URL (`?stage=`).
-- Panel de detalle con entradas, salidas, recursos, procesos, sistemas, dependencias, riesgos, costo impulsor, enlaces a área e instalación, flujos entrantes/salientes y leyenda por tipo de flujo (`material`, `finanzas`, `informacion`).
+- Panel de detalle con entradas, salidas, recursos, procesos, sistemas, dependencias, riesgos, costo impulsor, enlaces a área, instalación en 3D, gerencia (`gerencias:read`), organigrama e instalaciones 3D de la gerencia, flujos entrantes/salientes y leyenda por tipo de flujo (`material`, `finanzas`, `informacion`).
 - Franja independiente con 8 flujos transversales.
 
 ### Rendimiento
@@ -196,15 +199,15 @@ src/
 
 ```mermaid
 flowchart LR
-    PT[Playwright E2E · 13] -->|UI real| FE[Frontend en :5173]
-    VT[Vitest · 69] -->|mock API| C[Componentes y páginas]
-    PY[pytest · 100] -->|HTTP + DB real| A[API FastAPI]
+    PT[Playwright E2E · 14] -->|UI real| FE[Frontend en :5173]
+    VT[Vitest · 72] -->|mock API| C[Componentes y páginas]
+    PY[pytest · 102] -->|HTTP + DB real| A[API FastAPI]
     A --> T[(mining360_test)]
 ```
 
-- **pytest:** `conftest.py` fija variables de entorno antes de importar la app, recrea `mining360_test`, aplica Alembic y semilla; usa `TestClient`. Cubre auth (incluido bootstrap de admin), usuarios y contraseñas, ejecutivo, áreas, gemelo digital, procesos, gobernanza, escenarios, gestión, ETL, búsqueda, gerencias y despliegue gratuito (`test_free_deploy.py`: URL de Neon y SPA servida por FastAPI).
-- **Vitest:** `jsdom`, fixtures tipados (`src/test/fixtures.ts`), mocks de `useApi`, `EChart` y escena 3D. Cubre formato, API, KPI, login, ejecutivo, áreas, organigrama, datos operativos, centro de control 360, gerencias, gemelo digital (incluido fallback WebGL), procesos, gobernanza, gestión, usuarios, mi cuenta y rutas protegidas/404.
-- **Playwright:** flujos reales contra frontend + backend (login, credenciales inválidas, áreas y detalle, gemelo 3D, cadena de valor/gobernanza, gerencias, 404). En headless usa SwiftShader para WebGL. Puede apuntar al contenedor nginx con `E2E_BASE_URL`.
+- **pytest:** `conftest.py` fija variables de entorno antes de importar la app, recrea `mining360_test`, aplica Alembic y semilla; usa `TestClient`. Cubre auth (incluido bootstrap de admin), usuarios y contraseñas, ejecutivo, áreas, gemelo digital (incluida la integración 360), procesos, gobernanza, escenarios, gestión, ETL, búsqueda, gerencias y despliegue gratuito (`test_free_deploy.py`: URL de Neon y SPA servida por FastAPI).
+- **Vitest:** `jsdom`, fixtures tipados (`src/test/fixtures.ts`), mocks de `useApi`, `EChart` y escena 3D. Cubre formato, API, KPI, login, ejecutivo, áreas, organigrama (incluido `?gerencia=`), datos operativos, centro de control 360, gerencias, gemelo digital (integrado con responsable, mantenimiento, stock/compras, procesos y fallback WebGL), procesos, gobernanza, gestión, usuarios, mi cuenta y rutas protegidas/404.
+- **Playwright:** flujos reales contra frontend + backend (login, credenciales inválidas, áreas y detalle, gemelo 3D e integración 360, cadena de valor/gobernanza, gerencias, 404). En headless usa SwiftShader para WebGL. Puede apuntar al contenedor nginx con `E2E_BASE_URL`.
 
 ## Seguridad y operación
 

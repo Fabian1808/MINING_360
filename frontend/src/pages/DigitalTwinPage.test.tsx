@@ -224,6 +224,43 @@ describe('DigitalTwinPage', () => {
     expect(screen.getByTestId('visible-count').textContent).toContain('4 / 4 instalaciones visibles');
   });
 
+  it('muestra responsable, mantenimiento, stock, compras y enlaces 360 del panel', async () => {
+    setup('/digital-twin?installation=INST-PLANTA-01');
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Planta concentradora' })).toBeInTheDocument(),
+    );
+    expect(screen.getByText('Lucía Demo')).toBeInTheDocument();
+    expect(screen.getByText('Superintendente de Planta Concentradora')).toBeInTheDocument();
+    expect(screen.getByText('Último mantenimiento')).toBeInTheDocument();
+    expect(screen.getByText('Inspección programada de espesador')).toBeInTheDocument();
+    expect(screen.getByText('Próximo mantenimiento')).toBeInTheDocument();
+    expect(screen.getByText('Inspección de molino de bolas')).toBeInTheDocument();
+    expect(screen.getByText('Stock y compras')).toBeInTheDocument();
+    expect(screen.getByText(/PO-2026-0004/)).toBeInTheDocument();
+    expect(screen.getByText(/Vencida hace 65 días/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ver responsable en organigrama/ })).toHaveAttribute(
+      'href',
+      '/organization?employee=EMP-0032',
+    );
+    expect(screen.getByRole('link', { name: /Ver organigrama de la gerencia/ })).toHaveAttribute(
+      'href',
+      '/organization?gerencia=GER-OPS',
+    );
+    expect(screen.getByRole('link', { name: /Ver área/ })).toHaveAttribute('href', '/areas/PLA-PRO');
+    expect(screen.getByRole('link', { name: /08 · Molienda/ })).toHaveAttribute(
+      'href',
+      '/processes?stage=MOL',
+    );
+  });
+
+  it('aplica el filtro ?gerencia= de la URL', () => {
+    setup('/digital-twin?gerencia=GER-RRHH', hierarchyScene);
+    expect(screen.getByTestId('visible-count').textContent).toContain('1 / 1 instalaciones visibles');
+    expect(screen.getByText(/1 de 4 instalaciones en el filtro/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Campamento/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Molienda SAG/ })).not.toBeInTheDocument();
+  });
+
   it('navega la jerarquía de 4 niveles con migas de pan y subinstalaciones', async () => {
     setup('/digital-twin?installation=INST-MOL-SAG-01', hierarchyScene, {
       'INST-MOL-SAG-01': molSagDetail,

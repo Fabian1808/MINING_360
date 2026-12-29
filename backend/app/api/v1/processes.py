@@ -29,6 +29,7 @@ def value_chain(db: DbSession, _user: ProcessesReader) -> ValueChainResponse:
     areas = db.scalars(select(Area)).all()
     area_names = {a.id: a.name for a in areas}
     area_codes = {a.id: a.code for a in areas}
+    area_gerencias = {a.id: a.gerencia_code for a in areas}
     inst_codes = {i.id: i.code for i in db.scalars(select(Installation)).all()}
     stage_codes = {s.id: s.code for s in stages}
 
@@ -73,6 +74,7 @@ def value_chain(db: DbSession, _user: ProcessesReader) -> ValueChainResponse:
                 short_description=stage.short_description,
                 area_code=area_codes.get(stage.area_id, ""),
                 area_name=area_names.get(stage.area_id, "Área no disponible"),
+                gerencia_code=area_gerencias.get(stage.area_id),
                 installation_code=inst_codes.get(stage.installation_id) if stage.installation_id else None,
                 inputs=list(stage.inputs),
                 outputs=list(stage.outputs),
