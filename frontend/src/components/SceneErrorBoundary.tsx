@@ -32,7 +32,10 @@ export function webglAvailable(): boolean {
   try {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-    return Boolean(context);
+    if (!context) return false;
+    // Libera el contexto de prueba para no agotar el cupo de contextos WebGL del navegador.
+    context.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
   } catch {
     return false;
   }

@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, useFrame, useThree, type GLProps, type ThreeEvent } from '@react-three/fiber';
 import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -68,6 +68,26 @@ export const PRIMARY_LAYER: Record<string, string> = {
   thickener_tank: 'produccion',
   filter_press: 'produccion',
   filter_press_unit: 'produccion',
+};
+
+/**
+ * Crea el renderer WebGL con perfiles compatibles.
+ *
+ * Algunos navegadores/equipos (GPU integrada, virtualización o aceleración parcial)
+ * rechazan el contexto si se solicita `powerPreference: "high-performance"`, que es
+ * el valor por defecto de R3F. Se pide `"default"` y, si el antialias falla, se
+ * reintenta sin él en lugar de dejar el visor en blanco.
+ */
+type RendererFactory = Extract<GLProps, (defaults: never) => unknown>;
+
+const createCompatibleRenderer: RendererFactory = (defaults) => {
+  const base = { ...defaults, powerPreference: 'default' as const };
+  try {
+    return new THREE.WebGLRenderer({ ...base, antialias: true });
+  } catch (error) {
+    console.warn('WebGL con antialias no disponible; reintentando sin antialias.', error);
+    return new THREE.WebGLRenderer({ ...base, antialias: false });
+  }
 };
 
 function GltfModel({ url }: { url: string }) {
@@ -542,7 +562,7 @@ export function MineScene({
         near: 0.5,
         far: 700,
       }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={createCompatibleRenderer}
       onPointerMissed={() => onSelect(null)}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
