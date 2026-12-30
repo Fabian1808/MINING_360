@@ -4,6 +4,7 @@ import { Boxes } from 'lucide-react';
 interface Props {
   children: ReactNode;
   fallback: ReactNode;
+  onError?: () => void;
 }
 
 interface State {
@@ -20,6 +21,7 @@ export class SceneErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('No se pudo renderizar la escena 3D:', error, info);
+    this.props.onError?.();
   }
 
   render() {

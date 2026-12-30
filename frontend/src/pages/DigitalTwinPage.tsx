@@ -654,7 +654,9 @@ export function DigitalTwinPage() {
   const [gerenciaFilter, setGerenciaFilter] = useState(searchParams.get('gerencia') ?? '');
   const [cameraGoal, setCameraGoal] = useState<CameraGoal>({ position: [92, 78, 122], target: [4, -6, 2], nonce: 0 });
   const nonceRef = useRef(0);
-  const [glSupported] = useState<boolean>(() => webglAvailable());
+  const [glSupported, setGlSupported] = useState<boolean>(() => webglAvailable());
+  const [sceneFailed, setSceneFailed] = useState(false);
+  const [sceneKey, setSceneKey] = useState(0);
   const [mapView, setMapView] = useState(false);
 
   const detail = useApi<InstallationDetail>(
@@ -836,6 +838,13 @@ export function DigitalTwinPage() {
 
   const toggleLabels = () => setShowLabels((value) => !value);
 
+  const retryScene = () => {
+    setSceneFailed(false);
+    setMapView(false);
+    setSceneKey((value) => value + 1);
+    setGlSupported(webglAvailable());
+  };
+
   if (loading && !scene) return <LoadingState label="Cargando gemelo digital…" />;
   if (error && !scene) return <ErrorState message={error} onRetry={reload} />;
   if (!scene || !visibleScene) return null;
@@ -947,10 +956,35 @@ export function DigitalTwinPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]">
         {/* Visor 3D */}
         <section className="space-y-3">
+          {(!glSupported || sceneFailed) && (
+            <div
+              role="status"
+              data-testid="webgl-unavailable-notice"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-100"
+            >
+              <p className="min-w-0 flex-1">
+                <strong className="font-semibold">Visor 3D no disponible:</strong>{' '}
+                {sceneFailed
+                  ? 'el navegador no pudo inicializar el contexto WebGL; se muestra el mapa isométrico 2D.'
+                  : 'este navegador no expone WebGL; se muestra el mapa isométrico 2D.'}{' '}
+                Activa la aceleración gráfica por hardware (Chrome/Edge: Configuración → Sistema; Firefox:
+                about:config → webgl.disabled = false), reinicia el navegador y reintenta.
+              </p>
+              <button
+                type="button"
+                onClick={retryScene}
+                className="shrink-0 rounded-sm border border-amber-400/50 px-2.5 py-1 text-xs text-amber-100 transition hover:border-amber-300 hover:bg-amber-500/10 hover:text-white"
+              >
+                Reintentar visor 3D
+              </button>
+            </div>
+          )}
           <div className="panel relative h-[62vh] min-h-[440px] overflow-hidden xl:h-[calc(100vh-14.5rem)] xl:min-h-[560px]">
             <div className="absolute inset-0">
-              {glSupported && !mapView ? (
+              {glSupported && !sceneFailed && !mapView ? (
                 <SceneErrorBoundary
+                  key={sceneKey}
+                  onError={() => setSceneFailed(true)}
                   fallback={
                     <MiningMap installations={visibleScene.installations} selectedCode={selectedCode} onSelect={handleSelect} />
                   }
@@ -972,7 +1006,7 @@ export function DigitalTwinPage() {
             </div>
 
             {/* Controles superpuestos */}
-            {glSupported && (
+            {glSupported && !sceneFailed && (
               <button type="button" onClick={() => setMapView((value) => !value)}
                 className="absolute bottom-3 right-3 z-20 rounded-sm border border-ink-600 bg-ink-900 px-3 py-2 text-xs text-white">
                 {mapView ? 'Mostrar escena 3D' : 'Mostrar mapa isométrico'}

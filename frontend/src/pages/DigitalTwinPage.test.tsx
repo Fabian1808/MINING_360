@@ -205,6 +205,8 @@ describe('DigitalTwinPage', () => {
     );
     expect(screen.getByLabelText('Mapa isométrico de instalaciones')).toBeInTheDocument();
     expect(screen.queryByTestId('mine-scene')).not.toBeInTheDocument();
+    expect(screen.getByTestId('webgl-unavailable-notice').textContent).toContain('no expone WebGL');
+    expect(screen.getByRole('button', { name: 'Reintentar visor 3D' })).toBeInTheDocument();
     // La lista lateral sigue disponible para consultar las instalaciones.
     expect(screen.getAllByRole('button', { name: /Campamento/ }).length).toBeGreaterThan(0);
   });
